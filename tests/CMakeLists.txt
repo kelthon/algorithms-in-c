@@ -7,7 +7,7 @@ foreach(test_src ${TEST_SOURCES})
 
   # Creates new test executable with Criterion
   add_executable(${test_name} ${test_src})
-  target_link_libraries(${test_name} PRIVATE aic Criterion::Criterion)
+  target_link_libraries(${test_name} PRIVATE aic PkgConfig::Criterion)
   target_include_directories(${test_name} PRIVATE ${PROJECT_SOURCE_DIR}/include)
 
   # Puts test executables into build/tests/

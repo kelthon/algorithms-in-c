@@ -23,8 +23,11 @@ add_library(aic STATIC $<TARGET_OBJECTS:obj_target>)
 # Enables testing and adds tests directory
 enable_testing()
 
-# Find and configure Criterion
-find_package(Criterion REQUIRED)
+# Find and configure pkg-config
+find_package(PkgConfig REQUIRED)
+
+# Find Criterion
+pkg_check_modules(Criterion REQUIRED IMPORTED_TARGET criterion)
 
 add_subdirectory(tests)
 
