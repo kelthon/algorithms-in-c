@@ -10,3 +10,4 @@ CompileFlags:
   Remove: [-fanalyzer, -fanalyser]
 
   Compiler: gcc
+
