@@ -1,32 +1,44 @@
 cmake_minimum_required(VERSION 4.1)
 project(algorithms-in-c VERSION 1.0 LANGUAGES C)
 
-# Set the required C standard to C17 (ISO/IEC 9899:2018)
+# Sets the project standard to C23
 set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
 
-# Set the outputs directories in build folder
+# Sets the outputs directories in build folder
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
-# Configure global compiler warnings and strictness
-add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -Werror)
+# Enables compilation database generation for LSP support (e.g., clangd)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Compiling all source files into a aic library
+# Configures global compiler warnings and strictness
+add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -fanalyzer)
+
+# Compiles all source files into a aic library
 file(GLOB SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
 add_library(obj_target OBJECT ${SRC_FILES})
 target_include_directories(obj_target PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-add_library(aic STATIC $<TARGET_OBJECTS:obj_target>)
+add_library(aic STATIC)
+target_link_libraries(aic PUBLIC obj_target)
+
+# Copies compile_commands.json to source root for LSP support
+add_custom_target(copy_compile_commands ALL
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+    ${CMAKE_BINARY_DIR}/compile_commands.json
+    ${CMAKE_SOURCE_DIR}/compile_commands.json
+)
 
 # Enables testing and adds tests directory
 enable_testing()
 
-# Find and configure pkg-config
+# Finds and configure pkg-config
 find_package(PkgConfig REQUIRED)
 
-# Find Criterion
+# Finds Criterion
 pkg_check_modules(Criterion REQUIRED IMPORTED_TARGET criterion)
 
 add_subdirectory(tests)
@@ -41,12 +53,13 @@ add_subdirectory(tests)
 # 2. Configure installation rules for the header files
 # install(FILES include/linked_list.h DESTINATION include)
 
-# 3. This step generates the necessary metadata for other CMake projects to find and use 
+# 3. This step generates the necessary metadata for other CMake projects to find and use
 # the 'aic' library using 'find_package(algorithms-in-c)'.
 # install(EXPORT aic-targets
-#    FILE 
+#    FILE
 #        algorithms-in-cConfig.cmake
 #    NAMESPACE aic::
-#    DESTINATION 
+#    DESTINATION
 #        lib/cmake/algorithms-in-c
 # )
+

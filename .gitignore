@@ -59,6 +59,7 @@ cmake_install.cmake
 Makefile
 build/
 install_manifest.txt
+compile_commands.json
 
 # CMake-generated build directories
 CMakeUserPresets.json
@@ -68,5 +69,7 @@ rules.ninja
 build.ninja
 *.ninja_log
 
-# vscode
+# IDE's and text editors config
 .vscode/
+.nvim.lua
+
