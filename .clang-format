@@ -1,0 +1,34 @@
+# Defines the standard code style based on the Google C++ Style Guide.
+# Reference: https://google.github.io/styleguide/cppguide.html
+
+Language: Cpp
+BasedOnStyle: Google
+IndentWidth: 2
+TabWidth: 2
+UseTab: Never
+ContinuationIndentWidth: 4
+ColumnLimit: 80
+PointerAlignment: Left
+BreakBeforeBraces: Attach
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: false
+AllowShortsLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Empty
+AlignAfterOpenBracket: Align
+AlignConsecutiveAssignments: false
+AlignConsecutiveDeclarations: false
+DerivePointerAlignment: false
+SpaceAfterCStyleCast: false
+SpaceBeforeParens: ControlStatements
+IncludeBlocks: Regroup
+
+IncludeCategories:
+  - Regex: '.*'
+    Priority: 0
+  - Regex: '<(criterion|gtest)/.*>'
+    Priority: 1
+  - Regex: '^<.*\.h:>'
+    Priority: 2
+  - Regex: '^".*"'
+    Priority: 3
+
