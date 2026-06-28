@@ -62,4 +62,3 @@ add_subdirectory(tests)
 #    DESTINATION
 #        lib/cmake/algorithms-in-c
 # )
-

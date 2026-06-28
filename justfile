@@ -1,5 +1,6 @@
 # Toolchain shortcuts to simplify CMake usage for this project
 
+# Shows this list
 default:
   @just --list
 
@@ -14,4 +15,3 @@ test mode="debug":
 # Removes all generated build artifacts
 clean:
   rm -rf build/
-

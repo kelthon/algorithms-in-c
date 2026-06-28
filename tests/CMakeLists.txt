@@ -18,4 +18,3 @@ foreach(test_src ${TEST_SOURCES})
   # Adds test to CTest
   add_test(NAME ${test_name} COMMAND ${CMAKE_BINARY_DIR}/tests/${test_name})
 endforeach()
-

@@ -72,4 +72,3 @@ build.ninja
 # IDE's and text editors config
 .vscode/
 .nvim.lua
-
