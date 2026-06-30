@@ -20,14 +20,5 @@ AlignConsecutiveDeclarations: false
 DerivePointerAlignment: false
 SpaceAfterCStyleCast: false
 SpaceBeforeParens: ControlStatements
-IncludeBlocks: Regroup
-
-IncludeCategories:
-  - Regex: '.*'
-    Priority: 0
-  - Regex: '<(criterion|gtest)/.*>'
-    Priority: 1
-  - Regex: '^<.*\.h:>'
-    Priority: 2
-  - Regex: '^".*"'
-    Priority: 3
+SortIncludes: false
+IncludeBlocks: Preserve
