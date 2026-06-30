@@ -12,7 +12,7 @@ PointerAlignment: Left
 BreakBeforeBraces: Attach
 AllowShortBlocksOnASingleLine: Never
 AllowShortIfStatementsOnASingleLine: false
-AllowShortsLoopsOnASingleLine: false
+AllowShortLoopsOnASingleLine: false
 AllowShortFunctionsOnASingleLine: Empty
 AlignAfterOpenBracket: Align
 AlignConsecutiveAssignments: false
