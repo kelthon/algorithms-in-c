@@ -23,22 +23,22 @@
  * @returns A normalized zero-based index, or 0 if out of bounds (errno
  * set).
  */
-uint64_t index_from_zero(int position, uint64_t max) {
+uint32_t index_from_zero(int32_t position, uint32_t max) {
   if (max == 0) {
     errno = EINVAL;
     return 0;
   }
 
   if (position >= 0) {
-    if ((uint64_t)position >= max) {
+    if ((uint32_t)position >= max) {
       errno = EINVAL;
       return max;
     }
 
-    return (uint64_t)position;
+    return (uint32_t)position;
   }
 
-  uint64_t distance_from_end = (uint64_t)(-position);
+  uint32_t distance_from_end = (uint32_t)(-position);
 
   // Prevents wrap around and invalid access.
   if (distance_from_end > max) {
