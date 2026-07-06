@@ -1,3 +1,5 @@
+// Test suite for the index_from_zero helper declared in utils.h.
+
 #include "utils.h"
 #include <criterion/criterion.h>
 #include <errno.h>
@@ -14,12 +16,16 @@ Test(index_from_zero, negative_index_valid) {
   cr_assert_eq(errno, 0, "");
 }
 
+// -6 on a 6-element list lands exactly on index 0: the last position
+// before the distance from the end would exceed the list length.
 Test(index_from_zero, negative_index_at_boundary) {
   errno = 0;
   cr_assert_eq(index_from_zero(-6, 6), 0, "");
   cr_assert_eq(errno, 0, "");
 }
 
+// -7 goes one past the head; guards the wrap-around check in
+// index_from_zero (distance_from_end > max).
 Test(index_from_zero, negative_index_out_of_bounds) {
   errno = 0;
   cr_assert_eq(index_from_zero(-7, 6), 0, "");
@@ -44,6 +50,8 @@ Test(index_from_zero, positive_index_at_boundary) {
   cr_assert_eq(errno, 0, "");
 }
 
+// index == max is already out of bounds (valid indices are 0..max-1); the
+// function still returns max instead of clamping, callers must check errno.
 Test(index_from_zero, positive_index_out_of_bounds) {
   errno = 0;
   cr_assert_eq(index_from_zero(6, 6), 6, "");

@@ -1,3 +1,5 @@
+// Test suite for the linked list API declared in linked_list.h.
+
 #include "linked_list.h"
 
 #include <criterion/criterion.h>
@@ -106,6 +108,8 @@ Test(linked_list, insert_at_index) {
   list_delete(list);
 }
 
+// Disabled until list_from/list_copy are implemented (declared in the
+// header, but not yet defined in linked_list.c).
 /*
 Test(linked_list, list_from) {
   int values[] = {5, 10, 15, 20};
