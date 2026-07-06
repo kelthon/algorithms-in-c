@@ -1,17 +1,50 @@
-# Toolchain shortcuts to simplify CMake usage for this project
+# Convenience commands for common CMake development tasks.
 
-# Shows this list
-default:
-  @just --list
+default: help
 
-# Generates build files and compiles the project (modes: debug, release)
+# Configures and builds the project using the specified CMake preset.
 build mode="debug":
-  cmake --workflow --preset {{mode}}
+    cmake --workflow --preset {{ mode }}
 
-# Runs the project's automated tests
-test mode="debug":
-  ctest --preset {{mode}}
+# Runs the test suite or a specific test using the specified CTest preset.
+test testname="" mode="debug":
+    @if [ -n "{{ testname }}" ]; then \
+        ctest --preset {{ mode }} -R "^{{ testname }}$$"; \
+    else \
+        ctest --preset {{ mode }}; \
+    fi
 
-# Removes all generated build artifacts
+# Runs a built binary directly.
+run binary="demo" mode="debug":
+    ./build/{{ mode }}/bin/{{ binary }}
+
+# Removes all generated build artifacts.
 clean:
-  rm -rf build/
+    rm -rf build/
+
+# Shows command help
+help:
+    @echo "CMake command runner written using justfile"
+    @echo ""
+    @echo "Usage:"
+    @echo "  just <command> [arguments]"
+    @echo ""
+    @echo "Commands:"
+    @echo "  build [mode]                 Configure and build the project."
+    @echo "                               → cmake --workflow --preset <mode>"
+    @echo "                               default: debug"
+    @echo ""
+    @echo "  clean                        Remove generated build artifacts."
+    @echo "                               → rm -rf build"
+    @echo ""
+    @echo "  help                         Show this message."
+    @echo ""
+    @echo "  test [tname] [mode]          Run all tests or a specific test."
+    @echo "                               → ctest --preset <mode> [-R <testname>]"
+    @echo "                               testname: optional"
+    @echo "                               mode: debug (default), release"
+    @echo ""
+    @echo "  run                          Run a built binary"
+    @echo "                               binary: default(demo)"
+    @echo "                               mode: debug (default), release"
+    @echo ""
