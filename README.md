@@ -16,7 +16,7 @@ If you are new to C, here is some context:
 Before building this project, you need to have the following tools installed:
 
 | Tool | Purpose |
-|---|---|
+| --- | --- |
 | CMake | Generates the build system |
 | GCC or Clang | C compiler that actually compiles the code |
 | just | Shorthand command runner (optional but recommended) |
