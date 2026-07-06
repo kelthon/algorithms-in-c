@@ -17,13 +17,21 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Configures global compiler warnings and strictness
 add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -fanalyzer)
 
-# Compiles all source files into a aic library
+# Compiles all source files into the aic library
 file(GLOB SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+
+# Excludes main.c, which belongs to the demo executable, not the library
+list(REMOVE_ITEM SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
+
 add_library(obj_target OBJECT ${SRC_FILES})
 target_include_directories(obj_target PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 add_library(aic STATIC)
 target_link_libraries(aic PUBLIC obj_target)
+
+# Adds demo target
+add_executable(demo "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
+target_link_libraries(demo PUBLIC aic)
 
 # Copies compile_commands.json to source root for LSP support
 add_custom_target(copy_compile_commands ALL
@@ -32,15 +40,16 @@ add_custom_target(copy_compile_commands ALL
     ${CMAKE_SOURCE_DIR}/compile_commands.json
 )
 
-# Enables testing and adds tests directory
+# Enables testing
 enable_testing()
 
-# Finds and configure pkg-config
+# Finds and configures pkg-config
 find_package(PkgConfig REQUIRED)
 
 # Finds Criterion
 pkg_check_modules(Criterion REQUIRED IMPORTED_TARGET criterion)
 
+# Adds tests directory
 add_subdirectory(tests)
 
 # 1. Configure installation rules for the library and headers

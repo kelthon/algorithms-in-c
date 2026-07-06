@@ -1,6 +1,7 @@
+// Implementation of the singly linked list declared in linked_list.h.
+
 #include "linked_list.h"
 
-#include <asm-generic/errno-base.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -14,10 +15,13 @@ typedef struct ListNode {
 
 struct LinkedList {
   uint32_t length;
-  destroy_data_cb destroy;
+  // nullptr means the caller keeps ownership of element data; see
+  // list_set_destroy_callback.
+  DestroyDataCallback destroy;
   ListNode* head;
 };
 
+/// Allocates a new node holding data, linked to next.
 static ListNode* list_node_create(void* data, ListNode* next) {
   ListNode* item = (ListNode*)malloc(sizeof(ListNode));
 
@@ -32,7 +36,8 @@ static ListNode* list_node_create(void* data, ListNode* next) {
   return item;
 }
 
-static bool list_input_validate(const List* list, void* data) {
+/// Rejects nullptr list/data before an insert operation touches them.
+static bool list_data_validate(const List* list, void* data) {
   if (list == nullptr || data == nullptr) {
     errno = EINVAL;
     return false;
@@ -41,6 +46,7 @@ static bool list_input_validate(const List* list, void* data) {
   return true;
 }
 
+/// Walks the list and returns the node at the given index.
 static ListNode* list_node_get(const List* list, uint32_t index) {
   if (list_is_empty(list)) {
     errno = EINVAL;
@@ -68,6 +74,7 @@ static ListNode* list_node_get(const List* list, uint32_t index) {
   return node;
 }
 
+/// Walks the list and returns the node just before the given index.
 static ListNode* list_node_get_previous(const List* list, uint32_t index) {
   if (list_is_empty(list)) {
     errno = EINVAL;
@@ -97,8 +104,30 @@ static ListNode* list_node_get_previous(const List* list, uint32_t index) {
   return prev_node;
 }
 
-static int list_node_find_value(const List* list, void* value,
-                                compare_data_cb compare_values,
+/// Detaches a node and frees it, handing its data back or destroying it.
+static bool list_node_remove(ListNode** node, void** data,
+                             DestroyDataCallback destroy) {
+  if (node == nullptr) {
+    return false;
+  }
+
+  // Caller wants the data back (data != nullptr): hand over ownership
+  // instead of destroying it, even if a destroy callback is set.
+  if (data != nullptr) {
+    *data = (*node)->data;
+  } else if (destroy != nullptr) {
+    destroy(&(*node)->data);
+  }
+
+  free(*node);
+  *node = nullptr;
+
+  return true;
+}
+
+/// Scans the list for a value and reports its index and previous node.
+static int list_find_value(const List* list, void* value,
+                                ComparisonCallback compare_values,
                                 ListNode* previous_node) {
   if (list_is_empty(list)) {
     errno = EINVAL;
@@ -132,24 +161,7 @@ static int list_node_find_value(const List* list, void* value,
   return count;
 }
 
-static bool list_node_remove(ListNode** node, void** data,
-                             destroy_data_cb destroy) {
-  if (node == nullptr) {
-    return false;
-  }
-
-  if (data != nullptr) {
-    *data = (*node)->data;
-  } else if (destroy != nullptr) {
-    destroy(&(*node)->data);
-  }
-
-  free(*node);
-  *node = nullptr;
-
-  return true;
-}
-
+/// Allocates an empty list with no destroy callback set.
 List* list_create() {
   List* list = (List*)malloc(sizeof(List));
 
@@ -165,10 +177,11 @@ List* list_create() {
   return list;
 }
 
+/// Inserts a value at the head of the list.
 bool list_push(List* list, void* data) {
   ListNode* new_node;
 
-  if (!list_input_validate(list, data)) {
+  if (!list_data_validate(list, data)) {
     return false;
   }
 
@@ -184,11 +197,12 @@ bool list_push(List* list, void* data) {
   return true;
 }
 
+/// Inserts a value at a position, shifting the tail of the list.
 bool list_insert(List* list, int position, void* data) {
   ListNode* new_node = nullptr;
   ListNode* prev_node = nullptr;
 
-  if (!list_input_validate(list, data))
+  if (!list_data_validate(list, data))
     return false;
 
   uint32_t index = index_from_zero(position, list->length);
@@ -196,6 +210,8 @@ bool list_insert(List* list, int position, void* data) {
     return false;
   }
 
+  // Head/tail are edge cases list_node_get_previous can't resolve (there is
+  // no previous node), so delegate to the dedicated operations instead.
   if (index == 0) {
     return list_push(list, data);
   }
@@ -226,12 +242,15 @@ bool list_insert(List* list, int position, void* data) {
   return true;
 }
 
+/// Inserts a value at the tail of the list.
 bool list_append(List* list, void* data) {
   ListNode* new_node;
   ListNode* prev_node;
+  // The list has no tail pointer, so the last node is found by index
+  // instead of being tracked incrementally.
   uint32_t index = list->length - 1;
 
-  if (!list_input_validate(list, data)) {
+  if (!list_data_validate(list, data)) {
     return false;
   }
 
@@ -253,6 +272,7 @@ bool list_append(List* list, void* data) {
   return true;
 }
 
+/// Reads the value at a position without removing it.
 bool list_get(const List* list, int position, void** got_data) {
   if (list_is_empty(list) || got_data == nullptr) {
     errno = EINVAL;
@@ -274,6 +294,7 @@ bool list_get(const List* list, int position, void** got_data) {
   return true;
 }
 
+/// Removes and returns the value at the head of the list.
 bool list_pop(List* list, void** popped_data) {
   if (list_is_empty(list)) {
     errno = EINVAL;
@@ -289,12 +310,15 @@ bool list_pop(List* list, void** popped_data) {
   return true;
 }
 
+/// Removes and returns the value at the given index.
 bool list_remove_at(List* list, int index, void** removed_data) {
   if (list_is_empty(list)) {
     errno = EINVAL;
     return false;
   }
 
+  // list_node_get_previous can't return a node for index 0 (there is no
+  // previous node), so the head is handled through list_pop instead.
   if (index == 0) {
     return list_pop(list, removed_data);
   }
@@ -317,17 +341,20 @@ bool list_remove_at(List* list, int index, void** removed_data) {
   return true;
 }
 
+/// Removes the first element matching target_value via compare_values.
 bool list_remove_value(List* list, void* target_value,
-                       compare_data_cb compare_values, void** removed_data) {
+                       ComparisonCallback compare_values, void** removed_data) {
   if (list_is_empty(list)) {
     errno = EINVAL;
     return false;
   }
 
+  // Sentinel standing in for "no previous node"; list_find_value copies
+  // the real previous node's fields into it when one exists.
   ListNode temporally = {.data = nullptr, .next = nullptr};
   ListNode* previous_node = &temporally;
 
-  if (list_node_find_value(list, target_value, compare_values, previous_node) ==
+  if (list_find_value(list, target_value, compare_values, previous_node) ==
       -1) {
     return false;
   }
@@ -353,6 +380,7 @@ bool list_remove_value(List* list, void* target_value,
   return true;
 }
 
+/// Returns the number of elements in the list.
 uint32_t list_length(const List* list) {
   if (list == nullptr) {
     errno = EINVAL;
@@ -362,17 +390,19 @@ uint32_t list_length(const List* list) {
   return list->length;
 }
 
+/// Checks whether the list is nullptr or has no elements.
 bool list_is_empty(const List* list) {
   return list == nullptr || list->head == nullptr;
 }
 
-void list_set_destroy_callback(List* list, destroy_data_cb destroy) {
+/// Registers the callback used to free element data.
+void list_set_destroy_callback(List* list, DestroyDataCallback destroy) {
   if (list != nullptr) {
     list->destroy = destroy;
   }
 }
 
-/// Removes all elements from a list
+/// Removes all elements without freeing the list itself.
 void list_clear(List* list) {
   ListNode* prev_node = nullptr;
   ListNode* node = list->head;
@@ -390,7 +420,7 @@ void list_clear(List* list) {
   list->length = 0;
 }
 
-/// Removes all elements and frees list from memory
+/// Removes all elements and frees the list.
 void list_delete(List* list) {
   if (!list_is_empty(list)) {
     list_clear(list);
