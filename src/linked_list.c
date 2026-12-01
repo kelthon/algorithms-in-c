@@ -127,8 +127,8 @@ static bool list_node_remove(ListNode** node, void** data,
 
 /// Scans the list for a value and reports its index and previous node.
 static int list_find_value(const List* list, void* value,
-                                ComparisonCallback compare_values,
-                                ListNode* previous_node) {
+                           ComparisonCallback compare_values,
+                           ListNode* previous_node) {
   if (list_is_empty(list)) {
     errno = EINVAL;
     return -1;
@@ -377,6 +377,39 @@ bool list_remove_value(List* list, void* target_value,
   list_node_remove(&node, removed_data, list->destroy);
 
   list->length--;
+  return true;
+}
+
+/// Swaps the first element with the second element
+bool list_swap(const List* list, int occurrence_index, int destination_index) {
+  if (list_is_empty(list)) {
+    errno = EINVAL;
+    return false;
+  }
+
+  if (occurrence_index == destination_index) {
+    return true;
+  }
+
+  uint32_t i = index_from_zero(occurrence_index, list->length);
+  uint32_t j = index_from_zero(destination_index, list->length);
+
+  ListNode *occ_node = list_node_get(list, i),
+           *dst_node = list_node_get(list, j);
+
+  if (occ_node == nullptr || dst_node == nullptr || occ_node->data == nullptr ||
+      dst_node->data == nullptr) {
+    errno = EINVAL;
+    return false;
+  }
+
+  occ_node->data =
+      (void*)(*(uintptr_t*)occ_node->data ^ *(uintptr_t*)dst_node->data);
+  dst_node->data =
+      (void*)(*(uintptr_t*)dst_node->data ^ *(uintptr_t*)occ_node->data);
+  occ_node->data =
+      (void*)(*(uintptr_t*)occ_node->data ^ *(uintptr_t*)dst_node->data);
+
   return true;
 }
 
