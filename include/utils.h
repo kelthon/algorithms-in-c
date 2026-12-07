@@ -51,4 +51,18 @@ typedef void (*DestroyDataCallback)(void** data);
  */
 uint32_t index_from_zero(int32_t position, uint32_t max);
 
+/**
+ * @brief Swaps the pointers stored in two variables, in place.
+ *
+ * Uses the XOR swap, so no temporary is needed. If both arguments point to
+ * the same variable, or the two variables already hold the same address,
+ * nothing changes.
+ *
+ * @param left Address of the first pointer; must not be nullptr.
+ * @param right Address of the second pointer; must not be nullptr.
+ * On error (left or right is nullptr) errno is set to EINVAL and neither
+ * pointer is modified.
+ */
+void xor_swap_pointers(void** left, void** right);
+
 #endif  // AIC_UTILS_H

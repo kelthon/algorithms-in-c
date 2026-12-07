@@ -1,4 +1,4 @@
-// Implementation of the index helper declared in utils.h.
+// Implementation of the helpers declared in utils.h.
 
 #include "utils.h"
 
@@ -30,4 +30,16 @@ uint32_t index_from_zero(int32_t position, uint32_t max) {
   };
 
   return max - distance_from_end;
+}
+
+/// Swaps the pointers stored at left and right using XOR, without a temporary.
+void xor_swap_pointers(void** left, void** right) {
+  if (left == right || *left == *right) {
+    errno = EINVAL;
+    return;
+  }
+
+  *left = (void*)((uintptr_t)*left ^ (uintptr_t)*right);
+  *right = (void*)((uintptr_t)*right ^ (uintptr_t)*left);
+  *left = (void*)((uintptr_t)*left ^ (uintptr_t)*right);
 }
