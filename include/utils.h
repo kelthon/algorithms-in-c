@@ -38,16 +38,17 @@ typedef void (*CopyDataCallback)(void* data);
 typedef void (*DestroyDataCallback)(void** data);
 
 /**
- * @brief Normalizes a negative index into a positive index relative to the
- * list head.
+ * @brief Converts a possibly negative position into a zero-based index.
  *
- * This function returns a zero-based positive index or 0 if the index is
- * out of bounds.
+ * Non-negative positions count from the head (0 is the first element);
+ * negative positions count from the tail (-1 is the last element). errno is
+ * only written on failure, so callers must clear it before the call.
  *
- * @param index The possibly negative index.
- * @param max The maximum index (i.e., the list length).
- * @returns A normalized zero-based index, or 0 if out of bounds (errno
- * set).
+ * @param position Index to convert; valid range is -max..max-1.
+ * @param max Number of elements (i.e., the list length).
+ * @returns The zero-based index on success. On failure errno is set to
+ * EINVAL and the return value is not a valid index: max if position >= max,
+ * 0 if position < -max or if max is 0.
  */
 uint32_t index_from_zero(int32_t position, uint32_t max);
 
