@@ -346,7 +346,9 @@ Include `<errno.h>` in the test file.
    ```
 
 4. Memory errors: run the executable under Valgrind with
-   `--trace-children=yes` so it follows the forked test processes.
+   `--trace-children=yes` so it follows the forked test processes, or
+   use a sanitizer build. See the
+   [Memory Debugging Guide](memory-debugging.md).
 
 ## Common pitfalls
 
