@@ -403,12 +403,7 @@ bool list_swap(const List* list, int occurrence_index, int destination_index) {
     return false;
   }
 
-  occ_node->data =
-      (void*)(*(uintptr_t*)occ_node->data ^ *(uintptr_t*)dst_node->data);
-  dst_node->data =
-      (void*)(*(uintptr_t*)dst_node->data ^ *(uintptr_t*)occ_node->data);
-  occ_node->data =
-      (void*)(*(uintptr_t*)occ_node->data ^ *(uintptr_t*)dst_node->data);
+  xor_swap_pointers(&occ_node->data, &dst_node->data);
 
   return true;
 }
