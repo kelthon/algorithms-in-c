@@ -244,29 +244,33 @@ bool list_insert(List* list, int position, void* data) {
 
 /// Inserts a value at the tail of the list.
 bool list_append(List* list, void* data) {
-  ListNode* new_node;
-  ListNode* prev_node;
-  // The list has no tail pointer, so the last node is found by index
-  // instead of being tracked incrementally.
-  uint32_t index = list->length - 1;
-
   if (!list_data_validate(list, data)) {
     return false;
   }
 
-  new_node = list_node_create(data, nullptr);
+  ListNode* new_node = list_node_create(data, nullptr);
   if (new_node == nullptr) {
     return false;
   }
 
-  prev_node = list_node_get(list, index);
-  if (prev_node == nullptr) {
-    free(new_node);
-    new_node = nullptr;
-    return false;
+  // list is empty
+  if ((list->head) == nullptr) {
+    list->head = new_node;
+  } else {
+    // The list has no tail pointer, so the last node is found by index
+    // instead of being tracked incrementally.
+    uint32_t index = list->length - 1;
+
+    ListNode* prev_node = list_node_get(list, index);
+    if (prev_node == nullptr) {
+      free(new_node);
+      new_node = nullptr;
+      return false;
+    }
+
+    prev_node->next = new_node;
   }
 
-  prev_node->next = new_node;
   list->length++;
 
   return true;

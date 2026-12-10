@@ -4,6 +4,7 @@
 
 #include <criterion/criterion.h>
 #include <criterion/new/assert.h>
+#include <errno.h>
 
 Test(linked_list, create_list) {
   List* list = list_create();
@@ -139,3 +140,38 @@ Test(linked_list, list_copy) {
   list_delete(copy);
 }
 */
+
+/// Builds a list holding pointers to values[0..count-1], in that order.
+static List* list_from_values(int values[], uint32_t count) {
+  List* list = list_create();
+  for (uint32_t i = 0; i < count; i++) {
+    cr_assert(list_append(list, &values[i]), "list_append(%u) failed", i);
+  }
+  return list;
+}
+
+/// Reads the int stored at position, failing the test if list_get fails.
+static int list_get_int(const List* list, int position) {
+  int* out = nullptr;
+  cr_assert(list_get(list, position, (void**)&out), "list_get(%d) failed",
+            position);
+  return *out;
+}
+
+// Regression: list_append used to compute length - 1 on an empty list
+// (wrapping to UINT32_MAX) and never linked the first node.
+Test(linked_list, append_to_empty_list) {
+  int values[] = {1, 2, 3};
+  List* list = list_create();
+
+  for (int i = 0; i < 3; i++) {
+    cr_assert(list_append(list, &values[i]));
+  }
+
+  cr_assert(eq(u32, list_length(list), 3));
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), values[i]));
+  }
+
+  list_delete(list);
+}
