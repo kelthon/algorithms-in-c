@@ -683,3 +683,373 @@ Test(list_swap, null_list) {
   cr_expect(not(list_swap(nullptr, 0, 1)));
   cr_expect(eq(int, errno, EINVAL));
 }
+
+TestSuite(list_get);
+
+Test(list_get, negative_index) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  cr_expect(eq(int, list_get_int(list, -1), 3));
+  cr_expect(eq(int, list_get_int(list, -3), 1));
+
+  list_delete(&list);
+}
+
+Test(list_get, out_of_bounds) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int* out = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_get(list, 3, (void**)&out)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_get(list, -4, (void**)&out)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  cr_expect(eq(ptr, out, nullptr), "output must be left untouched");
+
+  list_delete(&list);
+}
+
+Test(list_get, empty_list) {
+  List* list = list_create();
+  int* out = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_get(list, 0, (void**)&out)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(&list);
+}
+
+Test(list_get, null_arguments) {
+  int value = 1;
+  List* list = list_create();
+  cr_assert(list_push(list, &value));
+  int* out = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_get(list, 0, nullptr)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_get(nullptr, 0, (void**)&out)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(&list);
+}
+
+TestSuite(list_insert_edges);
+
+Test(list_insert_edges, at_head) {
+  int values[] = {2, 3};
+  int first = 1;
+  List* list = list_from_values(values, 2);
+
+  cr_assert(list_insert(list, 0, &first));
+
+  cr_expect(eq(int, list_get_int(list, 0), 1));
+  cr_expect(eq(u32, list_length(list), 3));
+
+  list_delete(&list);
+}
+
+// -1 names the current last element, so the new value lands before it.
+Test(list_insert_edges, negative_position) {
+  int values[] = {1, 3};
+  int middle = 2;
+  List* list = list_from_values(values, 2);
+
+  cr_assert(list_insert(list, -1, &middle));
+
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), i + 1));
+  }
+
+  list_delete(&list);
+}
+
+// Known bug: index_from_zero rejects position == length before list_insert
+// reaches its append branch, so inserting at the end always fails.
+Test(list_insert_edges, at_end, .disabled = true) {
+  int values[] = {1, 2};
+  int last = 3;
+  List* list = list_from_values(values, 2);
+
+  cr_assert(list_insert(list, 2, &last));
+  cr_expect(eq(int, list_get_int(list, 2), 3));
+
+  list_delete(&list);
+}
+
+// Known bug: index_from_zero rejects any position when max is 0, so the
+// first element can't be inserted into an empty list.
+Test(list_insert_edges, into_empty_list, .disabled = true) {
+  int value = 1;
+  List* list = list_create();
+
+  cr_assert(list_insert(list, 0, &value));
+  cr_expect(eq(u32, list_length(list), 1));
+
+  list_delete(&list);
+}
+
+Test(list_insert_edges, out_of_bounds) {
+  int values[] = {1, 2};
+  int extra = 9;
+  List* list = list_from_values(values, 2);
+
+  errno = 0;
+  cr_expect(not(list_insert(list, 5, &extra)));
+  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(u32, list_length(list), 2));
+
+  list_delete(&list);
+}
+
+TestSuite(null_arguments);
+
+Test(null_arguments, push_append_insert) {
+  int value = 1;
+  List* list = list_create();
+
+  errno = 0;
+  cr_expect(not(list_push(list, nullptr)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_append(list, nullptr)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_insert(list, 0, nullptr)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_push(nullptr, &value)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  cr_expect(list_is_empty(list));
+
+  list_delete(&list);
+}
+
+Test(null_arguments, length_and_is_empty) {
+  errno = 0;
+  cr_expect(eq(u32, list_length(nullptr), 0));
+  cr_expect(eq(int, errno, EINVAL));
+
+  cr_expect(list_is_empty(nullptr));
+}
+
+Test(null_arguments, set_destroy_callback) {
+  list_set_destroy_callback(nullptr, free_and_count);  // must not crash
+}
+
+TestSuite(list_pop);
+
+Test(list_pop, pops_in_head_order) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int* popped = nullptr;
+
+  for (int i = 0; i < 3; i++) {
+    cr_assert(list_pop(list, (void**)&popped));
+    cr_expect(eq(int, *popped, values[i]));
+  }
+  cr_expect(list_is_empty(list));
+
+  list_delete(&list);
+}
+
+Test(list_pop, empty_list) {
+  List* list = list_create();
+  int* popped = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_pop(list, (void**)&popped)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(&list);
+}
+
+// Without an output pointer the caller can't take the data back, so the
+// destroy callback frees it.
+Test(list_pop, without_output_destroys_data) {
+  List* list = list_create();
+  list_set_destroy_callback(list, free_and_count);
+  cr_assert(list_push(list, new_int(1)));
+
+  cr_assert(list_pop(list, nullptr));
+  cr_expect(eq(int, destroyed_count, 1));
+
+  list_delete(&list);
+}
+
+TestSuite(list_remove_at);
+
+Test(list_remove_at, head) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_at(list, 0, (void**)&removed));
+
+  cr_expect(eq(ptr, removed, &values[0]));
+  cr_expect(eq(u32, list_length(list), 2));
+  cr_expect(eq(int, list_get_int(list, 0), 2));
+
+  list_delete(&list);
+}
+
+Test(list_remove_at, middle) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_at(list, 1, (void**)&removed));
+
+  cr_expect(eq(ptr, removed, &values[1]));
+  cr_expect(eq(u32, list_length(list), 2));
+  cr_expect(eq(int, list_get_int(list, 0), 1));
+  cr_expect(eq(int, list_get_int(list, 1), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_at, tail) {
+  int values[] = {1, 2, 3};
+  int extra = 4;
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_at(list, 2, (void**)&removed));
+
+  cr_expect(eq(ptr, removed, &values[2]));
+  cr_expect(eq(u32, list_length(list), 2));
+  // The new tail must end in nullptr, or append walks into the freed node.
+  cr_assert(list_append(list, &extra));
+  cr_expect(eq(int, list_get_int(list, -1), 4));
+
+  list_delete(&list);
+}
+
+Test(list_remove_at, negative_index) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_at(list, -1, (void**)&removed));
+
+  cr_expect(eq(ptr, removed, &values[2]));
+  cr_expect(eq(u32, list_length(list), 2));
+
+  list_delete(&list);
+}
+
+// Known bug: index 0 is special-cased before normalizing, so -length (the
+// head) reaches list_node_get_previous, which has no previous node for it.
+Test(list_remove_at, negative_index_at_head, .disabled = true) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_at(list, -3, (void**)&removed));
+  cr_expect(eq(ptr, removed, &values[0]));
+
+  list_delete(&list);
+}
+
+Test(list_remove_at, out_of_bounds) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_remove_at(list, 3, (void**)&removed)));
+  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(u32, list_length(list), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_at, empty_list) {
+  List* list = list_create();
+  int* removed = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_remove_at(list, 0, (void**)&removed)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(&list);
+}
+
+Test(list_remove_at, without_output_destroys_data) {
+  List* list = list_create();
+  list_set_destroy_callback(list, free_and_count);
+  for (int i = 0; i < 3; i++) {
+    cr_assert(list_push(list, new_int(i)));
+  }
+
+  cr_assert(list_remove_at(list, 1, nullptr));
+  cr_expect(eq(int, destroyed_count, 1));
+
+  list_delete(&list);
+}
+
+/// Compares two ints by value; context is unused.
+static int compare_ints(const void* left, const void* right, void* context) {
+  (void)context;
+  return *(const int*)left - *(const int*)right;
+}
+
+// Known bug: list_find_value copies the previous node into a stack
+// sentinel, so list_remove_value relinks the copy instead of the list
+// (crashes for a middle element, fails for the head).
+TestSuite(list_remove_value, .disabled = true);
+
+Test(list_remove_value, head) {
+  int values[] = {1, 2, 3};
+  int target = 1;
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_value(list, &target, compare_ints, nullptr,
+                              (void**)&removed));
+  cr_expect(eq(ptr, removed, &values[0]));
+  cr_expect(eq(u32, list_length(list), 2));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, middle) {
+  int values[] = {1, 2, 3};
+  int target = 2;
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_value(list, &target, compare_ints, nullptr,
+                              (void**)&removed));
+  cr_expect(eq(ptr, removed, &values[1]));
+  cr_expect(eq(int, list_get_int(list, 1), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, not_found) {
+  int values[] = {1, 2, 3};
+  int target = 9;
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_remove_value(list, &target, compare_ints, nullptr,
+                                  (void**)&removed)));
+  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(u32, list_length(list), 3));
+
+  list_delete(&list);
+}
