@@ -34,7 +34,8 @@ uint32_t index_from_zero(int32_t position, uint32_t max) {
 
 /// Swaps the pointers stored at left and right using XOR, without a temporary.
 void xor_swap_pointers(void** left, void** right) {
-  if (left == right || *left == *right) {
+  if ((left == nullptr || *left == nullptr) ||
+      (right == nullptr || *right == nullptr)) {
     errno = EINVAL;
     return;
   }
