@@ -23,6 +23,14 @@ test testname="" mode="debug":
         ctest --preset {{ mode }}; \
     fi
 
+# Builds with AddressSanitizer + UBSan and runs the tests (or one test).
+test-asan testname="": (build "asan")
+    @if [ -n "{{ testname }}" ]; then \
+        ctest --preset asan -R "^{{ testname }}$"; \
+    else \
+        ctest --preset asan; \
+    fi
+
 # Runs a built binary directly.
 run binary="demo" mode="debug":
     ./build/{{ mode }}/bin/{{ binary }}
@@ -41,7 +49,7 @@ help:
     @echo "Commands:"
     @echo "  build [mode]                 Configure and build the project."
     @echo "                               → cmake --workflow --preset <mode>"
-    @echo "                               default: debug"
+    @echo "                               mode: debug (default), release, asan"
     @echo ""
     @echo "  clean                        Remove generated build artifacts."
     @echo "                               → rm -rf build"
@@ -51,7 +59,11 @@ help:
     @echo "  test [tname] [mode]          Run all tests or a specific test."
     @echo "                               → ctest --preset <mode> [-R <testname>]"
     @echo "                               testname: optional"
-    @echo "                               mode: debug (default), release"
+    @echo "                               mode: debug (default), release, asan"
+    @echo ""
+    @echo "  test-asan [tname]            Build with sanitizers and run the tests."
+    @echo "                               → cmake --workflow --preset asan"
+    @echo "                               → ctest --preset asan [-R <testname>]"
     @echo ""
     @echo "  run                          Run a built binary"
     @echo "                               binary: default(demo)"
