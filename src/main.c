@@ -28,7 +28,7 @@ int first_test() {
     printf("failure to get value from the list\n");
   }
 
-  list_delete(list);
+  list_delete(&list);
   return 0;
 }
 
@@ -67,7 +67,7 @@ int second_test() {
     }
   }
 
-  list_delete(list);
+  list_delete(&list);
   return 0;
 }
 

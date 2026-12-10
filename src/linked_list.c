@@ -470,28 +470,29 @@ void list_set_destroy_callback(List* list, DestroyDataCallback destroy) {
 
 /// Removes all elements without freeing the list itself.
 void list_clear(List* list) {
+  if (list == nullptr) {
+    return;
+  }
+
   ListNode* prev_node = nullptr;
   ListNode* node = list->head;
 
   while (node != nullptr) {
     prev_node = node;
     node = node->next;
-
     list_node_remove(&prev_node, nullptr, list->destroy);
-
-    free(prev_node);
-    prev_node = nullptr;
   }
 
+  list->head = nullptr;
   list->length = 0;
 }
 
 /// Removes all elements and frees the list.
-void list_delete(List* list) {
-  if (!list_is_empty(list)) {
-    list_clear(list);
+void list_delete(List** list) {
+  if (list != nullptr && *list != nullptr) {
+    list_clear(*list);
 
-    free(list);
-    list = nullptr;
+    free(*list);
+    *list = nullptr;
   }
 }

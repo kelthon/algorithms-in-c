@@ -5,13 +5,14 @@
 #include <criterion/criterion.h>
 #include <criterion/new/assert.h>
 #include <errno.h>
+#include <stdlib.h>
 
 Test(linked_list, create_list) {
   List* list = list_create();
   cr_assert(ne(list, nullptr), "List should be created successfully");
   cr_expect(eq(u64, list_length(list), 0), "New list should be empty");
   cr_assert(list_is_empty(list) == true, "list_is_empty should return true");
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(linked_list, push_single_element) {
@@ -28,7 +29,7 @@ Test(linked_list, push_single_element) {
 
   cr_expect(eq(int, retrieved, 42), "Value should be 42");
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(linked_list, push_multiple_elements) {
@@ -41,7 +42,7 @@ Test(linked_list, push_multiple_elements) {
   }
 
   cr_assert(eq(u64, list_length(list), 3), "List should have 3 elements");
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(linked_list, append_element) {
@@ -53,7 +54,7 @@ Test(linked_list, append_element) {
   list_append(list, &value2);
 
   cr_assert(eq(u64, list_length(list), 2), "List should have 2 elements");
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(linked_list, pop_element) {
@@ -69,7 +70,7 @@ Test(linked_list, pop_element) {
   cr_assert(eq(int, popped, 42), "Popped value should be 42");
   cr_expect(list_is_empty(list) == true, "List should be empty");
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(linked_list, get_by_index) {
@@ -87,7 +88,7 @@ Test(linked_list, get_by_index) {
   int retrieved = *retrieved_out;
   cr_assert(eq(int, retrieved, 20), "Value at index 1 should be 20");
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(linked_list, insert_at_index) {
@@ -106,7 +107,7 @@ Test(linked_list, insert_at_index) {
 
   cr_assert(eq(int, retrieved, 20), "Inserted value should be at index 1");
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 // Disabled until list_from/list_copy are implemented (declared in the
@@ -120,7 +121,7 @@ Test(linked_list, list_from) {
   cr_assert_not_null(list, "list_from should create a list");
   cr_assert_eq(list_length(list), 4, "List should have 4 elements");
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(linked_list, list_copy) {
@@ -136,8 +137,8 @@ Test(linked_list, list_copy) {
   cr_assert_eq(list_length(copy), list_length(original),
                "Copy should have same length");
 
-  list_delete(original);
-  list_delete(copy);
+  list_delete(&original);
+  list_delete(&copy);
 }
 */
 
@@ -173,7 +174,7 @@ Test(linked_list, append_to_empty_list) {
     cr_expect(eq(int, list_get_int(list, i), values[i]));
   }
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 TestSuite(list_reverse);
@@ -189,7 +190,7 @@ Test(list_reverse, multiple_elements) {
     cr_expect(eq(int, list_get_int(list, i), values[3 - i]));
   }
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_reverse, two_elements) {
@@ -201,7 +202,7 @@ Test(list_reverse, two_elements) {
   cr_expect(eq(int, list_get_int(list, 0), 2));
   cr_expect(eq(int, list_get_int(list, 1), 1));
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_reverse, single_element) {
@@ -214,7 +215,7 @@ Test(list_reverse, single_element) {
   cr_assert(eq(u32, list_length(list), 1));
   cr_expect(eq(int, list_get_int(list, 0), 42));
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 // Reversing twice must restore the original order; catches links that are
@@ -230,7 +231,7 @@ Test(list_reverse, twice_restores_order) {
     cr_expect(eq(int, list_get_int(list, i), values[i]));
   }
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 // The list keeps working after a reverse: the new tail must end in nullptr
@@ -250,7 +251,7 @@ Test(list_reverse, list_usable_after_reverse) {
   cr_assert(list_pop(list, (void**)&popped));
   cr_expect(eq(int, *popped, 3));
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_reverse, empty_list_stays_empty) {
@@ -261,7 +262,7 @@ Test(list_reverse, empty_list_stays_empty) {
   cr_expect(list_is_empty(list));
   cr_expect(eq(u32, list_length(list), 0));
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_reverse, null_list) {
@@ -310,7 +311,7 @@ Test(list_foreach, visits_every_element_in_order) {
     cr_expect(eq(u32, visits.indices[i], i));
   }
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 // Two traversals with separate contexts must not share state: the reason
@@ -327,7 +328,7 @@ Test(list_foreach, context_is_per_call) {
   cr_expect(eq(int, first_sum, 6));
   cr_expect(eq(int, second_sum, 106));
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_foreach, single_element) {
@@ -342,7 +343,7 @@ Test(list_foreach, single_element) {
   cr_expect(eq(int, visits.values[0], 42));
   cr_expect(eq(u32, visits.indices[0], 0));
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_foreach, does_not_modify_list) {
@@ -357,7 +358,7 @@ Test(list_foreach, does_not_modify_list) {
     cr_expect(eq(int, list_get_int(list, i), values[i]));
   }
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_foreach, empty_list_never_calls_back) {
@@ -368,7 +369,7 @@ Test(list_foreach, empty_list_never_calls_back) {
 
   cr_expect(eq(u32, visits.count, 0));
 
-  list_delete(list);
+  list_delete(&list);
 }
 
 Test(list_foreach, null_list) {
@@ -390,5 +391,180 @@ Test(list_foreach, null_callback) {
   list_foreach(list, nullptr, nullptr);
   cr_expect(eq(int, errno, EINVAL));
 
-  list_delete(list);
+  list_delete(&list);
+}
+
+/// Counts how many times the destroy callback ran, for ownership checks.
+static int destroyed_count;
+
+/// Destroy callback for heap-allocated ints: frees and counts each call.
+static void free_and_count(void** data) {
+  free(*data);
+  *data = nullptr;
+  destroyed_count++;
+}
+
+/// Heap-allocates an int so the list can own it via a destroy callback.
+static int* new_int(int value) {
+  int* data = malloc(sizeof(int));
+  cr_assert(ne(ptr, data, nullptr));
+  // cr_assert already aborts on nullptr; the check keeps -fanalyzer quiet.
+  if (data != nullptr) {
+    *data = value;
+  }
+  return data;
+}
+
+TestSuite(list_clear);
+
+Test(list_clear, empties_the_list) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  list_clear(list);
+
+  cr_expect(list_is_empty(list));
+  cr_expect(eq(u32, list_length(list), 0));
+
+  list_delete(&list);
+}
+
+// Clearing must leave the list reusable: head has to be reset, or the next
+// push links to a freed node (use-after-free / double free under valgrind).
+Test(list_clear, list_is_reusable_after_clear) {
+  int values[] = {1, 2, 3};
+  int extra = 42;
+  List* list = list_from_values(values, 3);
+
+  list_clear(list);
+  cr_assert(list_push(list, &extra));
+
+  cr_expect(eq(u32, list_length(list), 1));
+  cr_expect(eq(int, list_get_int(list, 0), 42));
+
+  list_delete(&list);
+}
+
+Test(list_clear, empty_list) {
+  List* list = list_create();
+
+  list_clear(list);
+
+  cr_expect(list_is_empty(list));
+  cr_expect(eq(u32, list_length(list), 0));
+
+  list_delete(&list);
+}
+
+Test(list_clear, twice_in_a_row) {
+  int values[] = {1, 2};
+  List* list = list_from_values(values, 2);
+
+  list_clear(list);
+  list_clear(list);
+
+  cr_expect(list_is_empty(list));
+
+  list_delete(&list);
+}
+
+Test(list_clear, calls_destroy_for_each_element) {
+  List* list = list_create();
+  list_set_destroy_callback(list, free_and_count);
+  for (int i = 0; i < 3; i++) {
+    cr_assert(list_push(list, new_int(i)));
+  }
+
+  list_clear(list);
+
+  cr_expect(eq(int, destroyed_count, 3));
+
+  list_delete(&list);
+  cr_expect(eq(int, destroyed_count, 3), "delete after clear frees nothing");
+}
+
+// Without a destroy callback the caller keeps ownership: clear must free
+// only the nodes, never the data.
+Test(list_clear, without_destroy_keeps_data) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  list_clear(list);
+
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, values[i], i + 1));
+  }
+
+  list_delete(&list);
+}
+
+Test(list_clear, null_list) {
+  list_clear(nullptr);  // must not crash
+}
+
+TestSuite(list_delete);
+
+Test(list_delete, sets_caller_pointer_to_null) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  list_delete(&list);
+
+  cr_expect(eq(ptr, list, nullptr));
+}
+
+Test(list_delete, empty_list) {
+  List* list = list_create();
+
+  list_delete(&list);
+
+  cr_expect(eq(ptr, list, nullptr));
+}
+
+Test(list_delete, calls_destroy_for_each_element) {
+  List* list = list_create();
+  list_set_destroy_callback(list, free_and_count);
+  for (int i = 0; i < 4; i++) {
+    cr_assert(list_push(list, new_int(i)));
+  }
+
+  list_delete(&list);
+
+  cr_expect(eq(int, destroyed_count, 4));
+}
+
+// Popping with an output pointer hands ownership back to the caller, so
+// delete must destroy only the elements still in the list.
+Test(list_delete, popped_data_is_not_destroyed) {
+  List* list = list_create();
+  list_set_destroy_callback(list, free_and_count);
+  for (int i = 0; i < 3; i++) {
+    cr_assert(list_push(list, new_int(i)));
+  }
+
+  int* popped = nullptr;
+  cr_assert(list_pop(list, (void**)&popped));
+  list_delete(&list);
+
+  cr_expect(eq(int, destroyed_count, 2));
+  cr_expect(eq(int, *popped, 2), "popped value must still be readable");
+  free(popped);
+}
+
+// A second delete on the same variable is a no-op because the first one
+// nulled it; this is the point of taking List** instead of List*.
+Test(list_delete, twice_on_same_variable) {
+  List* list = list_create();
+
+  list_delete(&list);
+  list_delete(&list);
+
+  cr_expect(eq(ptr, list, nullptr));
+}
+
+Test(list_delete, null_arguments) {
+  List* list = nullptr;
+
+  list_delete(&list);  // *list == nullptr
+  list_delete(nullptr);  // list == nullptr
 }

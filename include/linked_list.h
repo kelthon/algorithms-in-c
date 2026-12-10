@@ -247,6 +247,6 @@ void list_clear(List* list);
  *
  * @param list Target list.
  */
-void list_delete(List* list);
+void list_delete(List** list);
 
 #endif  // AIC_LINKED_LIST_H
