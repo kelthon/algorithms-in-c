@@ -116,9 +116,13 @@ bool list_remove_value(List* list, void* target_value,
  * @brief Swaps the elements at two positions in place.
  *
  * @param list Target list.
- * @param occurrence_index Zero-based index of the first element.
- * @param destination_index Zero-based index of the second element.
- * @returns true on success, false if either index is out of bounds.
+ * @param occurrence_index Index of the first element; negative values
+ * count from the end.
+ * @param destination_index Index of the second element; negative values
+ * count from the end.
+ * @returns true on success (including both indices naming the same
+ * element), false if the list is empty or either index is out of bounds
+ * (errno set).
  */
 bool list_swap(const List* list, int occurrence_index, int destination_index);
 

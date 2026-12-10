@@ -586,3 +586,113 @@ Test(list_delete, null_arguments) {
   list_delete(&list);  // *list == nullptr
   list_delete(nullptr);  // list == nullptr
 }
+
+TestSuite(list_swap);
+
+Test(list_swap, swaps_two_elements) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  cr_assert(list_swap(list, 0, 2));
+
+  cr_expect(eq(int, list_get_int(list, 0), 3));
+  cr_expect(eq(int, list_get_int(list, 1), 2));
+  cr_expect(eq(int, list_get_int(list, 2), 1));
+
+  list_delete(&list);
+}
+
+Test(list_swap, adjacent_elements) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  cr_assert(list_swap(list, 1, 2));
+
+  cr_expect(eq(int, list_get_int(list, 1), 3));
+  cr_expect(eq(int, list_get_int(list, 2), 2));
+
+  list_delete(&list);
+}
+
+Test(list_swap, negative_indices) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  cr_assert(list_swap(list, -1, 0));
+
+  cr_expect(eq(int, list_get_int(list, 0), 3));
+  cr_expect(eq(int, list_get_int(list, 2), 1));
+
+  list_delete(&list);
+}
+
+// -1 and length - 1 name the same element: a no-op that still succeeds.
+Test(list_swap, same_element) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  cr_assert(list_swap(list, 1, 1));
+  cr_assert(list_swap(list, -1, 2));
+
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), values[i]));
+  }
+
+  list_delete(&list);
+}
+
+// Swapping exchanges data pointers, not values: the caller's variables
+// must stay untouched.
+Test(list_swap, does_not_touch_caller_data) {
+  int values[] = {1, 2};
+  List* list = list_from_values(values, 2);
+
+  cr_assert(list_swap(list, 0, 1));
+
+  cr_expect(eq(int, values[0], 1));
+  cr_expect(eq(int, values[1], 2));
+
+  list_delete(&list);
+}
+
+Test(list_swap, out_of_bounds) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  errno = 0;
+  cr_expect(not(list_swap(list, 0, 3)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  // -4 is past the head; index_from_zero maps it to 0, which must not be
+  // mistaken for a valid index.
+  errno = 0;
+  cr_expect(not(list_swap(list, -4, 1)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  // Same out-of-bounds index on both sides is still an error.
+  errno = 0;
+  cr_expect(not(list_swap(list, 7, 7)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), values[i]), "list unchanged");
+  }
+
+  list_delete(&list);
+}
+
+Test(list_swap, empty_list) {
+  List* list = list_create();
+
+  errno = 0;
+  cr_expect(not(list_swap(list, 0, 0)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(&list);
+}
+
+Test(list_swap, null_list) {
+  errno = 0;
+  cr_expect(not(list_swap(nullptr, 0, 1)));
+  cr_expect(eq(int, errno, EINVAL));
+}

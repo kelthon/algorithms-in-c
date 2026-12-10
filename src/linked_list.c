@@ -388,19 +388,26 @@ bool list_remove_value(List* list, void* target_value,
   return true;
 }
 
-/// Swaps the first element with the second element
+/// Swaps the data of the elements at two positions, leaving the nodes in place.
 bool list_swap(const List* list, int occurrence_index, int destination_index) {
   if (list_is_empty(list)) {
     errno = EINVAL;
     return false;
   }
 
-  if (occurrence_index == destination_index) {
-    return true;
-  }
-
+  // index_from_zero only writes errno on failure, and maps a negative
+  // out-of-bounds index to 0 (a valid index), so errno is the only signal.
+  errno = 0;
   uint32_t i = index_from_zero(occurrence_index, list->length);
   uint32_t j = index_from_zero(destination_index, list->length);
+  if (errno == EINVAL) {
+    return false;
+  }
+
+  // Compared after normalizing, so -1 and length - 1 count as the same slot.
+  if (i == j) {
+    return true;
+  }
 
   ListNode *occ_node = list_node_get(list, i),
            *dst_node = list_node_get(list, j);
