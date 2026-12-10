@@ -13,26 +13,30 @@
 
 #include <stdint.h>
 
-/// @brief Compares target_value against current_value; 0 means a match.
-typedef int (*ComparisonCallback)(void* target_value, void* current_value);
-
-/// @brief Compares two adjacent elements to decide sort order.
-typedef void (*SortCallback)(void* previous, void* next, uint32_t index);
+/**
+ * @brief Compares two elements.
+ *
+ * @returns A negative value if left_value comes before right_value, 0 if
+ * they match, a positive value if left_value comes after right_value.
+ */
+typedef int (*ComparisonCallback)(const void* left_value,
+                                  const void* right_value, void* context);
 
 /// @brief Called once per element during a list_foreach traversal.
-typedef void (*IteratorCallback)(void* previous, void* next, uint32_t index);
-
-/// @brief Combines the running accumulator with the next element.
-typedef void (*ReduceCallback)(void* previous, void* next, uint32_t index);
+typedef void (*IteratorCallback)(void* data, uint32_t index, void* context);
 
 /// @brief Decides whether an element should be kept in list_filter.
-typedef void (*FilterCallback)(void* previous, void* next, uint32_t index);
+typedef bool (*FilterCallback)(void* data, uint32_t index, void* context);
 
 /// @brief Transforms an element in list_map.
-typedef void (*MapCallback)(void* previous, void* next, uint32_t index);
+typedef void* (*MapCallback)(void* data, uint32_t index, void* context);
+
+/// @brief Folds one element into the caller-owned accumulator, in place.
+typedef void (*ReduceCallback)(void* accumulator, const void* data,
+                               uint32_t index);
 
 /// @brief Duplicates an element's data for list_copy.
-typedef void (*CopyDataCallback)(void* data);
+typedef void* (*CopyDataCallback)(const void* data, void* context);
 
 /// @brief Frees a single element's data. Used on removal/deletion.
 typedef void (*DestroyDataCallback)(void** data);

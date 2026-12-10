@@ -127,7 +127,7 @@ static bool list_node_remove(ListNode** node, void** data,
 
 /// Scans the list for a value and reports its index and previous node.
 static int list_find_value(const List* list, void* value,
-                           ComparisonCallback compare_values,
+                           ComparisonCallback compare_values, void* context,
                            ListNode* previous_node) {
   if (list_is_empty(list)) {
     errno = EINVAL;
@@ -138,7 +138,7 @@ static int list_find_value(const List* list, void* value,
   ListNode* node = list->head;
   ListNode* prev_node = nullptr;
 
-  while (node != nullptr && compare_values(value, node->data) != 0) {
+  while (node != nullptr && compare_values(value, node->data, context) != 0) {
     prev_node = node;
     node = node->next;
     count++;
@@ -343,7 +343,8 @@ bool list_remove_at(List* list, int index, void** removed_data) {
 
 /// Removes the first element matching target_value via compare_values.
 bool list_remove_value(List* list, void* target_value,
-                       ComparisonCallback compare_values, void** removed_data) {
+                       ComparisonCallback compare_values, void* context,
+                       void** removed_data) {
   if (list_is_empty(list)) {
     errno = EINVAL;
     return false;
@@ -354,8 +355,8 @@ bool list_remove_value(List* list, void* target_value,
   ListNode temporally = {.data = nullptr, .next = nullptr};
   ListNode* previous_node = &temporally;
 
-  if (list_find_value(list, target_value, compare_values, previous_node) ==
-      -1) {
+  if (list_find_value(list, target_value, compare_values, context,
+                      previous_node) == -1) {
     return false;
   }
 

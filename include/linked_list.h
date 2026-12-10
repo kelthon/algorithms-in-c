@@ -102,13 +102,15 @@ bool list_remove_at(List* list, int index, void** removed_value);
  * @param list Target list.
  * @param target_value Value passed as the first argument to compare_values.
  * @param compare_values Callback invoked as compare_values(target_value,
- * node_data); a return of 0 marks a match.
+ * node_data, context); a return of 0 marks a match.
+ * @param context Forwarded unchanged to compare_values; may be nullptr.
  * @param removed_value Output pointer that receives the removed value.
  * @returns true on success, false if the list is empty or no element
  * matches (errno set).
  */
-bool list_remove_value(List* list, void* target_value, ComparisonCallback compare_values,
-                 void** removed_value);
+bool list_remove_value(List* list, void* target_value,
+                       ComparisonCallback compare_values, void* context,
+                       void** removed_value);
 
 /**
  * @brief Swaps the elements at two positions in place.
@@ -147,54 +149,69 @@ void list_reverse(const List* list);
  * @brief Sorts the list in place using the given comparison callback.
  *
  * @param list Target list.
- * @param sort Callback used to compare/reorder adjacent elements.
+ * @param compare Callback that orders two elements (see ComparisonCallback).
+ * @param context Forwarded unchanged to compare; may be nullptr.
  */
-void list_sort(const List* list, const SortCallback sort);
+void list_sort(List* list, ComparisonCallback compare, void* context);
 
 /**
  * @brief Invokes a callback for every element, in order.
  *
  * @param list Target list.
- * @param iterator Callback invoked once per element.
+ * @param iterator Callback invoked once per element with its data and
+ * zero-based index.
+ * @param context Forwarded unchanged to iterator; may be nullptr.
  */
-void list_foreach(const List* list, const IteratorCallback iterator);
+void list_foreach(const List* list, IteratorCallback iterator, void* context);
 
 /**
- * @brief Reduces the list to a single accumulated result.
+ * @brief Folds every element, in order, into a caller-owned accumulator.
  *
- * @param list Target list.
- * @param reduce Callback invoked with the running accumulator and each
- * element.
- * @returns The accumulated result.
+ * The caller initializes the accumulator before the call; reduce updates it
+ * in place (e.g. accumulator points to an int that receives a sum).
+ *
+ * @param list Source list (left untouched).
+ * @param reduce Callback invoked with the accumulator and each element.
+ * @param accumulator Caller-owned result storage; must not be nullptr.
  */
-List* list_reduce(List* list, ReduceCallback reduce);
+void list_reduce(const List* list, ReduceCallback reduce, void* accumulator);
 
 /**
  * @brief Builds a new list with the elements that satisfy filter.
  *
  * @param list Source list (left untouched).
- * @param filter Callback that decides whether an element is kept.
- * @returns A new list containing only the matching elements.
+ * @param filter Callback that returns true for elements to keep.
+ * @param context Forwarded unchanged to filter; may be nullptr.
+ * @returns A new list containing only the matching elements (pointers are
+ * shared with the source list).
  */
-List* list_filter(const List* list, const FilterCallback filter);
+List* list_filter(const List* list, FilterCallback filter, void* context);
 
 /**
  * @brief Builds a new list with each element transformed by map.
  *
  * @param list Source list (left untouched).
- * @param map Callback that transforms each element.
- * @returns A new list with the transformed elements.
+ * @param map Callback that returns the transformed value for each element.
+ * @param context Forwarded unchanged to map; may be nullptr.
+ * @returns A new list with the values returned by map. If map allocates
+ * them, set a destroy callback on the new list to avoid leaks.
  */
-List* list_map(const List* list, const MapCallback map);
+List* list_map(const List* list, MapCallback map, void* context);
 
 /**
- * @brief Creates a shallow copy of the list.
+ * @brief Creates a copy of the list.
+ *
+ * With copy == nullptr the copy is shallow: both lists share the same data
+ * pointers, so at most one of them may have a destroy callback (otherwise
+ * each element is freed twice).
  *
  * @param list Source list.
- * @returns A new list with the same elements (pointers are shared, not
- * duplicated).
+ * @param copy Callback that duplicates one element, or nullptr for a
+ * shallow copy.
+ * @param context Forwarded unchanged to copy; may be nullptr.
+ * @returns A new list, or nullptr on failure (errno set).
  */
-List* list_copy(const List* list);
+List* list_copy(const List* list, CopyDataCallback copy, void* context);
 
 /**
  * @brief Builds a new list from a raw array of values.
