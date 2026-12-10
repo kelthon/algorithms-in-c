@@ -18,7 +18,7 @@ build mode="debug":
 # Runs the test suite or a specific test using the specified CTest preset.
 test testname="" mode="debug":
     @if [ -n "{{ testname }}" ]; then \
-        ctest --preset {{ mode }} -R "^{{ testname }}$$"; \
+        ctest --preset {{ mode }} -R "^{{ testname }}$"; \
     else \
         ctest --preset {{ mode }}; \
     fi
