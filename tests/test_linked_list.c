@@ -175,3 +175,220 @@ Test(linked_list, append_to_empty_list) {
 
   list_delete(list);
 }
+
+TestSuite(list_reverse);
+
+Test(list_reverse, multiple_elements) {
+  int values[] = {1, 2, 3, 4};
+  List* list = list_from_values(values, 4);
+
+  list_reverse(list);
+
+  cr_assert(eq(u32, list_length(list), 4));
+  for (int i = 0; i < 4; i++) {
+    cr_expect(eq(int, list_get_int(list, i), values[3 - i]));
+  }
+
+  list_delete(list);
+}
+
+Test(list_reverse, two_elements) {
+  int values[] = {1, 2};
+  List* list = list_from_values(values, 2);
+
+  list_reverse(list);
+
+  cr_expect(eq(int, list_get_int(list, 0), 2));
+  cr_expect(eq(int, list_get_int(list, 1), 1));
+
+  list_delete(list);
+}
+
+Test(list_reverse, single_element) {
+  int value = 42;
+  List* list = list_create();
+  list_push(list, &value);
+
+  list_reverse(list);
+
+  cr_assert(eq(u32, list_length(list), 1));
+  cr_expect(eq(int, list_get_int(list, 0), 42));
+
+  list_delete(list);
+}
+
+// Reversing twice must restore the original order; catches links that are
+// lost or duplicated during the first pass.
+Test(list_reverse, twice_restores_order) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+
+  list_reverse(list);
+  list_reverse(list);
+
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), values[i]));
+  }
+
+  list_delete(list);
+}
+
+// The list keeps working after a reverse: the new tail must end in nullptr
+// so append/pop don't walk into the old links.
+Test(list_reverse, list_usable_after_reverse) {
+  int values[] = {1, 2, 3};
+  int extra = 4;
+  List* list = list_from_values(values, 3);
+
+  list_reverse(list);
+
+  cr_assert(list_append(list, &extra));
+  cr_expect(eq(int, list_get_int(list, -1), 4));
+  cr_expect(eq(int, list_get_int(list, -2), 1));
+
+  int* popped = nullptr;
+  cr_assert(list_pop(list, (void**)&popped));
+  cr_expect(eq(int, *popped, 3));
+
+  list_delete(list);
+}
+
+Test(list_reverse, empty_list_stays_empty) {
+  List* list = list_create();
+
+  list_reverse(list);
+
+  cr_expect(list_is_empty(list));
+  cr_expect(eq(u32, list_length(list), 0));
+
+  list_delete(list);
+}
+
+Test(list_reverse, null_list) {
+  errno = 0;
+  list_reverse(nullptr);
+  cr_expect(eq(int, errno, EINVAL));
+}
+
+#define MAX_VISITS 8
+
+/// What record_visit saw, passed to list_foreach as its context.
+typedef struct {
+  uint32_t count;
+  int values[MAX_VISITS];
+  uint32_t indices[MAX_VISITS];
+} Visits;
+
+/// Records each element's value and index into the Visits context.
+static void record_visit(void* data, uint32_t index, void* context) {
+  Visits* visits = context;
+  if (visits->count < MAX_VISITS) {
+    visits->values[visits->count] = *(int*)data;
+    visits->indices[visits->count] = index;
+  }
+  visits->count++;
+}
+
+/// Adds each element to the int pointed to by context.
+static void sum_values(void* data, uint32_t index, void* context) {
+  (void)index;
+  *(int*)context += *(int*)data;
+}
+
+TestSuite(list_foreach);
+
+Test(list_foreach, visits_every_element_in_order) {
+  int values[] = {10, 20, 30};
+  List* list = list_from_values(values, 3);
+  Visits visits = {0};
+
+  list_foreach(list, record_visit, &visits);
+
+  cr_assert(eq(u32, visits.count, 3));
+  for (uint32_t i = 0; i < 3; i++) {
+    cr_expect(eq(int, visits.values[i], values[i]));
+    cr_expect(eq(u32, visits.indices[i], i));
+  }
+
+  list_delete(list);
+}
+
+// Two traversals with separate contexts must not share state: the reason
+// the context parameter exists instead of file-level variables.
+Test(list_foreach, context_is_per_call) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  int first_sum = 0;
+  int second_sum = 100;
+
+  list_foreach(list, sum_values, &first_sum);
+  list_foreach(list, sum_values, &second_sum);
+
+  cr_expect(eq(int, first_sum, 6));
+  cr_expect(eq(int, second_sum, 106));
+
+  list_delete(list);
+}
+
+Test(list_foreach, single_element) {
+  int value = 42;
+  List* list = list_create();
+  list_push(list, &value);
+  Visits visits = {0};
+
+  list_foreach(list, record_visit, &visits);
+
+  cr_assert(eq(u32, visits.count, 1));
+  cr_expect(eq(int, visits.values[0], 42));
+  cr_expect(eq(u32, visits.indices[0], 0));
+
+  list_delete(list);
+}
+
+Test(list_foreach, does_not_modify_list) {
+  int values[] = {1, 2, 3};
+  List* list = list_from_values(values, 3);
+  Visits visits = {0};
+
+  list_foreach(list, record_visit, &visits);
+
+  cr_assert(eq(u32, list_length(list), 3));
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), values[i]));
+  }
+
+  list_delete(list);
+}
+
+Test(list_foreach, empty_list_never_calls_back) {
+  List* list = list_create();
+  Visits visits = {0};
+
+  list_foreach(list, record_visit, &visits);
+
+  cr_expect(eq(u32, visits.count, 0));
+
+  list_delete(list);
+}
+
+Test(list_foreach, null_list) {
+  Visits visits = {0};
+
+  errno = 0;
+  list_foreach(nullptr, record_visit, &visits);
+
+  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(u32, visits.count, 0));
+}
+
+Test(list_foreach, null_callback) {
+  int value = 1;
+  List* list = list_create();
+  list_push(list, &value);
+
+  errno = 0;
+  list_foreach(list, nullptr, nullptr);
+  cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(list);
+}

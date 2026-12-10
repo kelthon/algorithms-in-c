@@ -143,7 +143,7 @@ bool list_is_empty(const List* list);
  *
  * @param list Target list.
  */
-void list_reverse(const List* list);
+void list_reverse(List* list);
 
 /**
  * @brief Sorts the list in place using the given comparison callback.

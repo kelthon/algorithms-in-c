@@ -428,6 +428,39 @@ bool list_is_empty(const List* list) {
   return list == nullptr || list->head == nullptr;
 }
 
+/// Reverses a linked list
+void list_reverse(List* list) {
+  if (list == nullptr) {
+    errno = EINVAL;
+    return;
+  }
+
+  ListNode* previous_node = nullptr;
+  ListNode* current_node = list->head;
+
+  while (current_node != nullptr) {
+    ListNode* next_node = current_node->next;
+    current_node->next = previous_node;
+    previous_node = current_node;
+    current_node = next_node;
+  }
+  list->head = previous_node;
+}
+
+/// Calls iterator with each element's data and index, head to tail.
+void list_foreach(const List* list, IteratorCallback iterator, void* context) {
+  if (list == nullptr || iterator == nullptr) {
+    errno = EINVAL;
+    return;
+  }
+
+  uint32_t index = 0;
+  for (ListNode* node = list->head; node != nullptr; node = node->next) {
+    iterator(node->data, index, context);
+    index++;
+  }
+}
+
 /// Registers the callback used to free element data.
 void list_set_destroy_callback(List* list, DestroyDataCallback destroy) {
   if (list != nullptr) {
