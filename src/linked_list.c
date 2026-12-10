@@ -408,7 +408,9 @@ bool list_swap(const List* list, int occurrence_index, int destination_index) {
     return false;
   }
 
-  xor_swap_pointers(&occ_node->data, &dst_node->data);
+  void* temp = occ_node->data;
+  occ_node->data = dst_node->data;
+  dst_node->data = temp;
 
   return true;
 }
