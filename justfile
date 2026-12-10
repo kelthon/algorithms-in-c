@@ -2,6 +2,15 @@
 
 default: help
 
+cc file mode="debug":
+    #!/usr/bin/env bash
+    gcc src/{{ file }} -o bin/"${file%.*}".out
+
+ccx file: (cc file)
+    #!/usr/bin/env bash
+    ./bin/"${file%.*}".out
+
+
 # Configures and builds the project using the specified CMake preset.
 build mode="debug":
     cmake --workflow --preset {{ mode }}
