@@ -205,6 +205,7 @@ bool list_insert(List* list, int position, void* data) {
   if (!list_data_validate(list, data))
     return false;
 
+  errno = 0;  // index_from_zero only writes errno on failure.
   uint32_t index = index_from_zero(position, list->length);
   if (errno == EINVAL) {
     return false;
@@ -220,6 +221,7 @@ bool list_insert(List* list, int position, void* data) {
     return list_append(list, data);
   }
 
+  errno = 0;  // index_from_zero only writes errno on failure.
   uint32_t prev_node_index = index_from_zero(position - 1, list->length);
   if (errno == EINVAL) {
     return false;
@@ -283,6 +285,7 @@ bool list_get(const List* list, int position, void** got_data) {
     return false;
   }
 
+  errno = 0;  // index_from_zero only writes errno on failure.
   uint32_t index = index_from_zero(position, list->length);
   if (errno == EINVAL) {
     return false;

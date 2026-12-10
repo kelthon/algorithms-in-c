@@ -177,6 +177,24 @@ Test(linked_list, append_to_empty_list) {
   list_delete(&list);
 }
 
+// Regression: list_get/list_insert checked errno after index_from_zero
+// without clearing it, so a stale EINVAL from an earlier failed call made
+// valid operations fail.
+Test(linked_list, stale_errno_does_not_break_valid_calls) {
+  int values[] = {1, 2, 3};
+  int extra = 9;
+  List* list = list_from_values(values, 3);
+  int* out = nullptr;
+
+  errno = EINVAL;
+  cr_expect(list_get(list, 1, (void**)&out));
+
+  errno = EINVAL;
+  cr_expect(list_insert(list, 1, &extra));
+
+  list_delete(&list);
+}
+
 TestSuite(list_reverse);
 
 Test(list_reverse, multiple_elements) {
