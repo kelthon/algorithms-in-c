@@ -77,16 +77,29 @@ The project includes automated tests that verify each data structure works as ex
 **Using just:**
 
 ```bash
-just test          # runs tests in debug mode (default)
-just test release  # runs tests in release mode
+just test                  # runs all tests in debug mode (default)
+just test test_utils       # runs only one test executable (debug)
+just test "" release       # runs all tests in release mode
 ```
+
+> The first argument of `just test` is the test name and the second is the mode, so to pick a mode while running every test, pass an empty name (`""`).
 
 **Using CMake directly:**
 
 ```bash
 ctest --preset debug
 ctest --preset release
+ctest --preset debug -R '^test_utils$'   # only one test executable
 ```
+
+To run the tests with AddressSanitizer and UndefinedBehaviorSanitizer (catches leaks, use-after-free, double free and undefined behavior):
+
+```bash
+just test-asan             # all tests
+just test-asan test_utils  # only one test executable
+```
+
+To write new tests, see the [Criterion testing guide](docs/criterion-guide.md). To debug memory errors, see the [Memory Debugging Guide](docs/memory-debugging.md).
 
 ## Usage
 
@@ -94,32 +107,45 @@ Once the library is built, you can use it in your own C programs.
 
 ### 1. Include the header
 
-At the top of your `.c` file, include the library header:
+Each data structure has its own header in `include/`. At the top of your `.c` file, include the one you need:
 
 ```c
-#include <aic.h>
+#include <stdio.h>
+
+#include "linked_list.h"
 
 int main(void) {
-  List *numbers = list_create();
+  List* numbers = list_create();
+  int values[] = {10, 20, 30};
 
-  for (size_t i = 0; i < 10; i++) {
-    list_append(numbers, i);
+  // The list stores pointers: it does not copy the values.
+  for (int i = 0; i < 3; i++) {
+    list_push(numbers, &values[i]);
   }
 
-  list_delete(numbers, NULL);
+  int* first = nullptr;
+  if (list_get(numbers, 0, (void**)&first)) {
+    printf("first element: %d\n", *first);  // 30, since push inserts at the head
+  }
+
+  list_delete(&numbers);
   return 0;
 }
 ```
 
+The list never owns the data unless you register a destroy callback with `list_set_destroy_callback`. See `src/main.c` for an example with heap-allocated values; run it with `just run`.
+
 ### 2. Compile and link your program
 
-When compiling, you need to tell the compiler where to find the library (`-L`) and which library to link (`-laic`):
+When compiling, you need to tell the compiler where to find the headers (`-I`), where to find the library (`-L`) and which library to link (`-laic`):
 
 ```bash
-gcc my_program.c -o my_program -L ./build/debug -laic
+gcc -std=c2x my_program.c -o my_program -I ./include -L ./build/debug/lib -laic
 ```
 
-- `-L ./build/debug` — tells the compiler where the library file is located
+- `-std=c2x` — the headers use C23 features (`nullptr`, `bool`); use `-std=c23` on GCC 14+ or recent Clang
+- `-I ./include` — tells the compiler where the header files are located
+- `-L ./build/debug/lib` — tells the compiler where the library file is located
 - `-laic` — tells the compiler to link against `libaic.a`
 
 ## Contributing
