@@ -164,7 +164,7 @@ Test(linked_list, append_to_empty_list) {
   list_delete(&list);
 }
 
-// Regression: list_get/list_insert checked errno after index_from_zero
+// Regression: list_get/list_insert checked errno after index_normalize
 // without clearing it, so a stale EINVAL from an earlier failed call made
 // valid operations fail.
 Test(linked_list, stale_errno_does_not_break_valid_calls) {
@@ -650,7 +650,7 @@ Test(list_swap, out_of_bounds) {
   cr_expect(not(list_swap(list, 0, 3)));
   cr_expect(eq(int, errno, EINVAL));
 
-  // -4 is past the head; index_from_zero maps it to 0, which must not be
+  // -4 is past the head; index_normalize maps it to 0, which must not be
   // mistaken for a valid index.
   errno = 0;
   cr_expect(not(list_swap(list, -4, 1)));
@@ -1036,7 +1036,7 @@ Test(list_remove_at, out_of_bounds) {
   cr_expect(not(list_remove_at(list, 3, (void**)&removed)));
   cr_expect(eq(int, errno, EINVAL));
 
-  // -4 is past the head; index_from_zero maps it to 0, which must not be
+  // -4 is past the head; index_normalize maps it to 0, which must not be
   // mistaken for a valid head removal.
   errno = 0;
   cr_expect(not(list_remove_at(list, -4, (void**)&removed)));

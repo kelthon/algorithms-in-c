@@ -215,7 +215,7 @@ bool list_insert(List* list, int position, void* data) {
   }
 
   uint32_t index = 0;
-  if (!index_from_zero(position, list->length, &index)) {
+  if (!index_normalize(position, list->length, &index)) {
     return false;
   }
 
@@ -230,7 +230,7 @@ bool list_insert(List* list, int position, void* data) {
 
   uint32_t prev_node_index = 0;
 
-  if (!index_from_zero(position - 1, list->length, &prev_node_index)) {
+  if (!index_normalize(position - 1, list->length, &prev_node_index)) {
     return false;
   }
 
@@ -293,7 +293,7 @@ bool list_get(const List* list, int position, void** got_data) {
   }
 
   uint32_t index = 0;
-  if (!index_from_zero(position, list->length, &index)) {
+  if (!index_normalize(position, list->length, &index)) {
     return false;
   }
 
@@ -338,7 +338,7 @@ bool list_remove_at(List* list, int index, void** removed_data) {
 
   uint32_t i = 0;
 
-  if (!index_from_zero(index, list->length, &i)) {
+  if (!index_normalize(index, list->length, &i)) {
     return false;
   }
 
@@ -409,8 +409,8 @@ bool list_swap(const List* list, int occurrence_index, int destination_index) {
   uint32_t i = 0;
   uint32_t j = 0;
 
-  if (!index_from_zero(occurrence_index, list->length, &i) ||
-      !index_from_zero(destination_index, list->length, &j)) {
+  if (!index_normalize(occurrence_index, list->length, &i) ||
+      !index_normalize(destination_index, list->length, &j)) {
     return false;
   }
 

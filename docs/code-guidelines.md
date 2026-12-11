@@ -185,7 +185,7 @@ applies globally to every target:
   bugs and non-portable constructs early.
 - `-Wconversion` — flags implicit narrowing conversions. Relevant here
   because the codebase mixes `int`, `uint32_t`, and `int32_t` for indices
-  and lengths (see `index_from_zero` in `utils.c`); silent truncation in
+  and lengths (see `index_normalize` in `utils.c`); silent truncation in
   that arithmetic is exactly the kind of bug this flag catches at compile
   time instead of at runtime.
 - `-fanalyzer` — GCC's static analyzer, catching a class of issues (e.g.
@@ -264,7 +264,7 @@ the module name as a prefix, which is what stands in for a namespace here
 Every public function in `linked_list.h` is prefixed `list_*`
 (`list_create`, `list_append`, `list_swap`, ...), and every function in
 `utils.h` uses no prefix because it's a single, small utility module
-(`index_from_zero`). C has no namespaces, so the prefix is what prevents
+(`index_normalize`). C has no namespaces, so the prefix is what prevents
 a `utils.c` helper from colliding with an equally-named helper in a future
 module. Static (file-local) helpers follow the same prefix
 (`list_node_create`, `list_node_get_previous` in `linked_list.c`) even
@@ -394,26 +394,24 @@ that scalar directly and signals failure through `errno` alone —
 no `bool`, no output parameter:
 
 ```c
-uint32_t index_from_zero(int32_t position, uint32_t max);
 uint32_t list_length(const List* list);
 ```
 
-Both return a real, usable value even on failure (`0`, or `max` when the
-index is out of bounds) — check `errno` if you need to know whether that
-value is meaningful or a failure fallback. This is not a second, competing
-convention; it's the same principle (avoid an ambiguous return value)
-applied to a case where there's no output parameter to make ambiguous in
-the first place.
+It returns a real, usable value even on failure (`0`) — check `errno` if
+you need to know whether that value is meaningful or a failure fallback.
+This is not a second, competing convention; it's the same principle
+(avoid an ambiguous return value) applied to a case where there's no
+output parameter to make ambiguous in the first place.
 
 **Clear `errno` before calling a scalar helper and checking it.** These
 helpers write `errno` only on failure; on success they leave whatever
-value was already there. Library code that checks `errno` after one of
-them must reset it first, or a stale `EINVAL` from an earlier, unrelated
-failure makes a valid call look like a failure:
+value was already there. Code that checks `errno` after one of them must
+reset it first, or a stale `EINVAL` from an earlier, unrelated failure
+makes a valid call look like a failure:
 
 ```c
-errno = 0;  // index_from_zero only writes errno on failure.
-uint32_t index = index_from_zero(position, list->length);
+errno = 0;  // list_length only writes errno on failure.
+uint32_t len = list_length(list);
 if (errno == EINVAL) {
   return false;
 }
@@ -506,7 +504,7 @@ can only get this right if the contract says which case applies.
 | Length / count / normalized index | `uint32_t` | Never negative; fixed width across platforms |
 | Caller-facing position | `int` | Negative positions count from the end (`-1` is the last element) |
 
-Normalize a position with `index_from_zero` once, at the start of the
+Normalize a position with `index_normalize` once, at the start of the
 function, and work with the resulting `uint32_t` afterwards.
 
 **Watch the unsigned edge cases:**
@@ -530,8 +528,8 @@ uint32_t distance = -(uint32_t)position;  // not (uint32_t)(-position)
 
 `just test-asan` (UBSan) reports the signed version as
 `negation of -2147483648 cannot be represented in type 'int'`.
-`index_from_zero` still uses it, tracked in
-[#4](https://github.com/kelthon/algorithms-in-c/issues/4).
+`index_normalize` previously used it (fixed in
+[#4](https://github.com/kelthon/algorithms-in-c/issues/4)).
 
 ### `const` means "does not modify the structure"
 

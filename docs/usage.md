@@ -198,14 +198,14 @@ Two details:
   after a call reports failure; successful calls may leave an old value
   in it.
 - **Scalar helpers report failure only through `errno`.** `list_length`
-  and `index_from_zero` always return a number, so the only way to know
-  whether it is valid is `errno`. Clear it before the call:
+  always returns a number, so the only way to know whether `0` means an
+  empty list or a `nullptr` list is `errno`. Clear it before the call:
 
   ```c
   errno = 0;
-  uint32_t index = index_from_zero(position, length);
+  uint32_t len = list_length(list);
   if (errno == EINVAL) {
-    // position was out of bounds
+    // list was nullptr
   }
   ```
 

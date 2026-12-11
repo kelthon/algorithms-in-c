@@ -55,7 +55,7 @@ just build                                       # configure + build (debug pres
 just test                                        # run every test executable (debug)
 just test test_utils                             # run only the test_utils executable
 just test -m release                             # run all tests with the release preset
-just test-run -f 'index_from_zero/*' test_utils  # run filtered Criterion cases
+just test-run -f 'index_normalize/*' test_utils  # run filtered Criterion cases
 ```
 
 > Note: option flags (`-m`/`--mode`, `-f`/`--filter`) must come before
@@ -75,8 +75,8 @@ is the fastest loop while working on one module:
 ./build/debug/tests/test_utils                                # all cases
 ./build/debug/tests/test_utils --verbose                      # list every case and result
 ./build/debug/tests/test_utils --list                         # list cases without running
-./build/debug/tests/test_utils --filter='index_from_zero/*'   # one suite
-./build/debug/tests/test_utils --filter='index_from_zero/max_zero'
+./build/debug/tests/test_utils --filter='index_normalize/*'   # one suite
+./build/debug/tests/test_utils --filter='index_normalize/max_zero'
 ./build/debug/tests/test_utils --fail-fast                    # stop at first failure
 ./build/debug/tests/test_utils -j1                            # no parallelism
 ```
@@ -187,7 +187,7 @@ conversion warnings under this project's `-Wconversion`.
 `<criterion/criterion.h>`:
 
 ```c
-cr_assert_eq(index_from_zero(-1, 6), 5, "");
+cr_assert_eq(index_normalize(-1, 6), 5, "");
 cr_assert_null(ptr);
 cr_assert_str_eq(a, b);
 ```
@@ -260,7 +260,7 @@ test commented out (or behind `#if 0`) with a comment saying why.
 ## Parameterized tests
 
 When the same check runs over a table of inputs (like the
-`index_from_zero` cases), a parameterized test avoids copy-pasting:
+`index_normalize` cases), a parameterized test avoids copy-pasting:
 
 ```c
 #include <criterion/parameterized.h>
@@ -272,7 +272,7 @@ typedef struct {
   int expected_errno;
 } IndexCase;
 
-ParameterizedTestParameters(index_from_zero, table) {
+ParameterizedTestParameters(index_normalize, table) {
   static IndexCase cases[] = {
       {-1, 6, 5, 0},
       {-6, 6, 0, 0},
@@ -283,9 +283,9 @@ ParameterizedTestParameters(index_from_zero, table) {
                              sizeof(cases) / sizeof(cases[0]));
 }
 
-ParameterizedTest(IndexCase* c, index_from_zero, table) {
+ParameterizedTest(IndexCase* c, index_normalize, table) {
   errno = 0;
-  cr_assert(eq(u64, index_from_zero(c->position, c->max), c->expected));
+  cr_assert(eq(u64, index_normalize(c->position, c->max), c->expected));
   cr_assert(eq(int, errno, c->expected_errno));
 }
 ```

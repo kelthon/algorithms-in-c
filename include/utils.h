@@ -54,6 +54,6 @@ typedef void (*DestroyDataCallback)(void** data);
  * @returns true on success, false if position is out of bounds, max is 0,
  * or index is nullptr (errno set to EINVAL).
  */
-bool index_from_zero(int32_t position, uint32_t max, uint32_t* index);
+bool index_normalize(int32_t position, uint32_t max, uint32_t* index);
 
 #endif  // AIC_UTILS_H

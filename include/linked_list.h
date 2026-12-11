@@ -48,7 +48,7 @@ bool list_push(List* list, void* value);
  *
  * @param list Target list.
  * @param index Zero-based position; negative values count from the end
- * (see index_from_zero).
+ * (see index_normalize).
  * @param value Value to insert.
  * @returns true on success, false if the index is out of bounds or on
  * allocation failure (errno set).

@@ -87,15 +87,15 @@ follows only the **first** test that runs, so always narrow it down with
 
 ```sh
 gdb -x .gdbinit --args ./build/debug/tests/test_utils -j1 \
-    --filter='index_from_zero/negative_index_valid'
+    --filter='index_normalize/negative_index_valid'
 ```
 
 Shortcut via `just` (also ensures the `debug` preset is built first):
 
 ```sh
-just gdb-test -f 'index_from_zero/negative_index_valid' test_utils
+just gdb-test -f 'index_normalize/negative_index_valid' test_utils
 just gdb  # debugs build/debug/bin/demo
 ```
 
-`--filter` takes globs (`'index_from_zero/*'`, `'*/negative_*'`); when it
+`--filter` takes globs (`'index_normalize/*'`, `'*/negative_*'`); when it
 matches several tests, only the first one is debugged.

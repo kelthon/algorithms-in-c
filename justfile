@@ -10,7 +10,7 @@ help:
     @echo "Examples:"
     @echo "  just build -m release"
     @echo "  just test -m asan test_utils"
-    @echo "  just gdb-test -f 'index_from_zero/negative_index_valid' test_utils"
+    @echo "  just gdb-test -f 'index_normalize/negative_index_valid' test_utils"
     @echo "  just valgrind demo"
     @echo "  just fmt --check"
 

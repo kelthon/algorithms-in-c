@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 /// Converts a possibly negative position into a zero-based index.
-bool index_from_zero(int32_t position, uint32_t max, uint32_t* index) {
+bool index_normalize(int32_t position, uint32_t max, uint32_t* index) {
   if (max == 0 || index == nullptr) {
     errno = EINVAL;
     return false;
