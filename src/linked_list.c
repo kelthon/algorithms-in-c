@@ -485,14 +485,18 @@ void list_foreach(const List* list, IteratorCallback iterator, void* context) {
 
 /// Registers the callback used to free element data.
 void list_set_destroy_callback(List* list, DestroyDataCallback destroy) {
-  if (list != nullptr) {
-    list->destroy = destroy;
+  if (list == nullptr) {
+    errno = EINVAL;
+    return;
   }
+
+  list->destroy = destroy;
 }
 
 /// Removes all elements without freeing the list itself.
 void list_clear(List* list) {
   if (list == nullptr) {
+    errno = EINVAL;
     return;
   }
 

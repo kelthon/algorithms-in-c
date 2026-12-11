@@ -504,7 +504,9 @@ Test(list_clear, without_destroy_keeps_data) {
 }
 
 Test(list_clear, null_list) {
+  errno = 0;
   list_clear(nullptr);  // must not crash
+  cr_expect(eq(int, errno, EINVAL));
 }
 
 TestSuite(list_delete);
@@ -899,7 +901,9 @@ Test(null_arguments, length_and_is_empty) {
 }
 
 Test(null_arguments, set_destroy_callback) {
+  errno = 0;
   list_set_destroy_callback(nullptr, free_and_count);  // must not crash
+  cr_expect(eq(int, errno, EINVAL));
 }
 
 TestSuite(list_pop);
