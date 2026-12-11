@@ -135,6 +135,8 @@ int main(void) {
 
 The list never owns the data unless you register a destroy callback with `list_set_destroy_callback`. See `src/main.c` for an example with heap-allocated values; run it with `just run`.
 
+The [API Usage Guide](docs/usage.md) explains ownership, callbacks and error handling in detail.
+
 ### 2. Compile and link your program
 
 When compiling, you need to tell the compiler where to find the headers (`-I`), where to find the library (`-L`) and which library to link (`-laic`):
@@ -150,10 +152,9 @@ gcc -std=c2x my_program.c -o my_program -I ./include -L ./build/debug/lib -laic
 
 ## Contributing
 
-1. Fork this repository and clone your fork
-2. Create a new branch for your changes
-3. Make your changes and commit them
-4. Push your branch and open a Pull Request
+Branches, commit convention, issues and pull requests are described in
+[CONTRIBUTING.md](CONTRIBUTING.md). How the code is written is described
+in the [Code Guidelines](docs/code-guidelines.md).
 
 ## License
 
