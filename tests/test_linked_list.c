@@ -570,7 +570,7 @@ Test(list_delete, twice_on_same_variable) {
 Test(list_delete, null_arguments) {
   List* list = nullptr;
 
-  list_delete(&list);  // *list == nullptr
+  list_delete(&list);    // *list == nullptr
   list_delete(nullptr);  // list == nullptr
 }
 

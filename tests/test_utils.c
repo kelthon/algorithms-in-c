@@ -7,7 +7,9 @@
 #include <errno.h>
 
 /// Clears errno so a stale value from setup code can't make a test pass.
-static void reset_errno(void) { errno = 0; }
+static void reset_errno(void) {
+  errno = 0;
+}
 
 TestSuite(index_from_zero, .init = reset_errno);
 
