@@ -206,14 +206,21 @@ bool list_insert(List* list, int position, void* data) {
   if (!list_data_validate(list, data))
     return false;
 
+  if (position == 0) {
+    return list_push(list, data);
+  }
+
+  if (position > 0 && (uint32_t)position == list->length) {
+    return list_append(list, data);
+  }
+
   errno = 0;  // index_from_zero only writes errno on failure.
   uint32_t index = index_from_zero(position, list->length);
   if (errno == EINVAL) {
     return false;
   }
 
-  // Head/tail are edge cases list_node_get_previous can't resolve (there is
-  // no previous node), so delegate to the dedicated operations instead.
+  // Negative position equal to -length normalizes to 0 (no previous node).
   if (index == 0) {
     return list_push(list, data);
   }

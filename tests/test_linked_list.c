@@ -772,27 +772,64 @@ Test(list_insert_edges, negative_position) {
   list_delete(&list);
 }
 
-// Known bug: index_from_zero rejects position == length before list_insert
-// reaches its append branch, so inserting at the end always fails.
-Test(list_insert_edges, at_end, .disabled = true) {
-  int values[] = {1, 2};
-  int last = 3;
+Test(list_insert_edges, negative_position_at_head) {
+  int values[] = {2, 3};
+  int first = 1;
   List* list = list_from_values(values, 2);
 
-  cr_assert(list_insert(list, 2, &last));
-  cr_expect(eq(int, list_get_int(list, 2), 3));
+  errno = 0;
+  cr_assert(list_insert(list, -2, &first));
+  cr_expect(eq(int, errno, 0));
+  cr_expect(eq(u32, list_length(list), 3));
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), i + 1));
+  }
 
   list_delete(&list);
 }
 
-// Known bug: index_from_zero rejects any position when max is 0, so the
-// first element can't be inserted into an empty list.
-Test(list_insert_edges, into_empty_list, .disabled = true) {
+Test(list_insert_edges, at_end) {
+  int values[] = {1, 2};
+  int last = 3;
+  List* list = list_from_values(values, 2);
+
+  errno = 0;
+  cr_assert(list_insert(list, 2, &last));
+  cr_expect(eq(int, errno, 0));
+  cr_expect(eq(u32, list_length(list), 3));
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), i + 1));
+  }
+
+  list_delete(&list);
+}
+
+Test(list_insert_edges, into_empty_list) {
   int value = 1;
   List* list = list_create();
 
+  errno = 0;
   cr_assert(list_insert(list, 0, &value));
+  cr_expect(eq(int, errno, 0));
   cr_expect(eq(u32, list_length(list), 1));
+  cr_expect(eq(int, list_get_int(list, 0), 1));
+
+  list_delete(&list);
+}
+
+Test(list_insert_edges, into_empty_list_out_of_bounds) {
+  int value = 1;
+  List* list = list_create();
+
+  errno = 0;
+  cr_expect(not(list_insert(list, 1, &value)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_insert(list, -1, &value)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  cr_expect(list_is_empty(list));
 
   list_delete(&list);
 }
@@ -803,8 +840,17 @@ Test(list_insert_edges, out_of_bounds) {
   List* list = list_from_values(values, 2);
 
   errno = 0;
+  cr_expect(not(list_insert(list, 3, &extra)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
   cr_expect(not(list_insert(list, 5, &extra)));
   cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_insert(list, -3, &extra)));
+  cr_expect(eq(int, errno, EINVAL));
+
   cr_expect(eq(u32, list_length(list), 2));
 
   list_delete(&list);
