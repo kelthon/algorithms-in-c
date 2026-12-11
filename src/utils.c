@@ -6,19 +6,19 @@
 #include <stdint.h>
 
 /// Converts a possibly negative position into a zero-based index.
-uint32_t index_from_zero(int32_t position, uint32_t max) {
-  if (max == 0) {
+bool index_from_zero(int32_t position, uint32_t max, uint32_t* index) {
+  if (max == 0 || index == nullptr) {
     errno = EINVAL;
-    return 0;
+    return false;
   }
 
   if (position >= 0) {
     if ((uint32_t)position >= max) {
       errno = EINVAL;
-      return max;
+      return false;
     }
-
-    return (uint32_t)position;
+    *index = (uint32_t)position;
+    return true;
   }
 
   uint32_t distance_from_end = (uint32_t)(-position);
@@ -26,8 +26,9 @@ uint32_t index_from_zero(int32_t position, uint32_t max) {
   // Prevents wrap around and invalid access.
   if (distance_from_end > max) {
     errno = EINVAL;
-    return 0;
-  };
+    return false;
+  }
 
-  return max - distance_from_end;
+  *index = max - distance_from_end;
+  return true;
 }

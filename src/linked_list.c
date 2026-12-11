@@ -214,9 +214,8 @@ bool list_insert(List* list, int position, void* data) {
     return list_append(list, data);
   }
 
-  errno = 0;  // index_from_zero only writes errno on failure.
-  uint32_t index = index_from_zero(position, list->length);
-  if (errno == EINVAL) {
+  uint32_t index = 0;
+  if (!index_from_zero(position, list->length, &index)) {
     return false;
   }
 
@@ -229,9 +228,9 @@ bool list_insert(List* list, int position, void* data) {
     return list_append(list, data);
   }
 
-  errno = 0;  // index_from_zero only writes errno on failure.
-  uint32_t prev_node_index = index_from_zero(position - 1, list->length);
-  if (errno == EINVAL) {
+  uint32_t prev_node_index = 0;
+
+  if (!index_from_zero(position - 1, list->length, &prev_node_index)) {
     return false;
   }
 
@@ -293,9 +292,8 @@ bool list_get(const List* list, int position, void** got_data) {
     return false;
   }
 
-  errno = 0;  // index_from_zero only writes errno on failure.
-  uint32_t index = index_from_zero(position, list->length);
-  if (errno == EINVAL) {
+  uint32_t index = 0;
+  if (!index_from_zero(position, list->length, &index)) {
     return false;
   }
 
@@ -338,9 +336,9 @@ bool list_remove_at(List* list, int index, void** removed_data) {
     return list_pop(list, removed_data);
   }
 
-  errno = 0;  // index_from_zero only writes errno on failure.
-  uint32_t i = index_from_zero(index, list->length);
-  if (errno == EINVAL) {
+  uint32_t i = 0;
+
+  if (!index_from_zero(index, list->length, &i)) {
     return false;
   }
 
@@ -408,12 +406,11 @@ bool list_swap(const List* list, int occurrence_index, int destination_index) {
     return false;
   }
 
-  // index_from_zero only writes errno on failure, and maps a negative
-  // out-of-bounds index to 0 (a valid index), so errno is the only signal.
-  errno = 0;
-  uint32_t i = index_from_zero(occurrence_index, list->length);
-  uint32_t j = index_from_zero(destination_index, list->length);
-  if (errno == EINVAL) {
+  uint32_t i = 0;
+  uint32_t j = 0;
+
+  if (!index_from_zero(occurrence_index, list->length, &i) ||
+      !index_from_zero(destination_index, list->length, &j)) {
     return false;
   }
 

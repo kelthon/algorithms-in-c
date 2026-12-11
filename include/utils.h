@@ -45,15 +45,15 @@ typedef void (*DestroyDataCallback)(void** data);
  * @brief Converts a possibly negative position into a zero-based index.
  *
  * Non-negative positions count from the head (0 is the first element);
- * negative positions count from the tail (-1 is the last element). errno is
- * only written on failure, so callers must clear it before the call.
+ * negative positions count from the tail (-1 is the last element).
  *
  * @param position Index to convert; valid range is -max..max-1.
  * @param max Number of elements (i.e., the list length).
- * @returns The zero-based index on success. On failure errno is set to
- * EINVAL and the return value is not a valid index: max if position >= max,
- * 0 if position < -max or if max is 0.
+ * @param index Output pointer that receives the normalized index; left
+ * untouched on failure.
+ * @returns true on success, false if position is out of bounds, max is 0,
+ * or index is nullptr (errno set to EINVAL).
  */
-uint32_t index_from_zero(int32_t position, uint32_t max);
+bool index_from_zero(int32_t position, uint32_t max, uint32_t* index);
 
 #endif  // AIC_UTILS_H

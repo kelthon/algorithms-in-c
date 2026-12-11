@@ -14,52 +14,83 @@ static void reset_errno(void) {
 TestSuite(index_from_zero, .init = reset_errno);
 
 Test(index_from_zero, negative_index_valid) {
-  cr_assert(eq(u32, index_from_zero(-1, 6), 5));
-  cr_assert(eq(int, errno, 0));
+  uint32_t index = 0;
+
+  cr_assert(index_from_zero(-1, 6, &index));
+  cr_expect(eq(u32, index, 5));
+  cr_expect(eq(int, errno, 0));
 }
 
 // -6 on a 6-element list lands exactly on index 0: the last position
 // before the distance from the end would exceed the list length.
 Test(index_from_zero, negative_index_at_boundary) {
-  cr_assert(eq(u32, index_from_zero(-6, 6), 0));
-  cr_assert(eq(int, errno, 0));
+  uint32_t index = 99;
+
+  cr_assert(index_from_zero(-6, 6, &index));
+  cr_expect(eq(u32, index, 0));
+  cr_expect(eq(int, errno, 0));
 }
 
 // -7 goes one past the head; guards the wrap-around check in
 // index_from_zero (distance_from_end > max).
 Test(index_from_zero, negative_index_out_of_bounds) {
-  cr_assert(eq(u32, index_from_zero(-7, 6), 0));
-  cr_assert(eq(int, errno, EINVAL));
+  uint32_t index = 99;
+
+  cr_assert(not(index_from_zero(-7, 6, &index)));
+  cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
+  cr_expect(eq(int, errno, EINVAL));
 }
 
 Test(index_from_zero, positive_index_valid) {
-  cr_assert(eq(u32, index_from_zero(0, 6), 0));
-  cr_assert(eq(int, errno, 0));
+  uint32_t index = 99;
+
+  cr_assert(index_from_zero(0, 6, &index));
+  cr_expect(eq(u32, index, 0));
+  cr_expect(eq(int, errno, 0));
 }
 
 Test(index_from_zero, positive_index_middle) {
-  cr_assert(eq(u32, index_from_zero(3, 6), 3));
-  cr_assert(eq(int, errno, 0));
+  uint32_t index = 0;
+
+  cr_assert(index_from_zero(3, 6, &index));
+  cr_expect(eq(u32, index, 3));
+  cr_expect(eq(int, errno, 0));
 }
 
 Test(index_from_zero, positive_index_at_boundary) {
-  cr_assert(eq(u32, index_from_zero(5, 6), 5));
-  cr_assert(eq(int, errno, 0));
+  uint32_t index = 0;
+
+  cr_assert(index_from_zero(5, 6, &index));
+  cr_expect(eq(u32, index, 5));
+  cr_expect(eq(int, errno, 0));
 }
 
-// index == max is already out of bounds (valid indices are 0..max-1); the
-// function still returns max instead of clamping, callers must check errno.
+// index == max is already out of bounds (valid indices are 0..max-1).
 Test(index_from_zero, positive_index_out_of_bounds) {
-  cr_assert(eq(u32, index_from_zero(6, 6), 6));
-  cr_assert(eq(int, errno, EINVAL));
+  uint32_t index = 99;
+
+  cr_assert(not(index_from_zero(6, 6, &index)));
+  cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
+  cr_expect(eq(int, errno, EINVAL));
 }
 
 Test(index_from_zero, max_zero) {
-  cr_assert(eq(u32, index_from_zero(0, 0), 0));
-  cr_assert(eq(int, errno, EINVAL));
+  uint32_t index = 99;
+
+  cr_assert(not(index_from_zero(0, 0, &index)));
+  cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
+  cr_expect(eq(int, errno, EINVAL));
 }
 
 Test(index_from_zero, negative_max_zero) {
-  cr_assert(eq(u32, index_from_zero(-1, 0), 0));
-  cr_assert(eq(int, errno, EINVAL));
+  uint32_t index = 99;
+
+  cr_assert(not(index_from_zero(-1, 0, &index)));
+  cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
+  cr_expect(eq(int, errno, EINVAL));
+}
+
+Test(index_from_zero, null_output) {
+  cr_assert(not(index_from_zero(0, 6, nullptr)));
+  cr_expect(eq(int, errno, EINVAL));
 }
