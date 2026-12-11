@@ -1,27 +1,36 @@
-# Pull Request Template
-
 ## Description
 
-Please provide a brief summary of your changes and the related context.
+<!-- What does this change do, and why? -->
+
+## Related Issues
+
+<!--
+  - "Closes #N" closes the issue automatically when the PR is merged.
+  - "Related to #N" links an issue without closing it.
+  - Write "None" if this PR is not tied to any issue.
+-->
+
+None
 
 ## Type of Change
 
 - [ ] Bug fix
 - [ ] New feature
-- [ ] Documentation update
-- [ ] Other (describe below)
+- [ ] Refactor (no behavior change)
+- [ ] Tests
+- [ ] Build / tooling
+- [ ] Documentation
 
 ## Checklist
 
-- [ ] My code/documentation follows the repository guidelines
-- [ ] I have performed a self-review of my changes
-- [ ] I have added necessary documentation (if appropriate)
-- [ ] I have updated the change log (if appropriate)
-
-## Related Issues
-
-Link to any related issues or discussions.
+- [ ] Code follows `docs/code-guidelines.md` and is formatted with `clang-format`
+- [ ] Commits follow the `type(scope): description` convention
+- [ ] `just build` compiles without warnings
+- [ ] `just test` passes
+- [ ] `just test-asan` passes (no sanitizer errors or leaks)
+- [ ] New behavior and fixed bugs are covered by tests
+- [ ] Public headers (`include/*.h`) document any API change
 
 ## Additional Notes
 
-Add any other context or screenshots here.
+<!-- Anything reviewers should know: trade-offs, follow-ups, screenshots. -->
