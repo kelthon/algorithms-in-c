@@ -43,6 +43,7 @@ warnings, the tests passing, and no sanitizer errors or leaks.
 
 - Writing tests: [Criterion Testing Guide](docs/criterion-guide.md)
 - Debugging memory errors: [Memory Debugging Guide](docs/memory-debugging.md)
+- Editor configuration (VS Code, Neovim, Vim, CLion): [Editor Setup](docs/editor-setup.md)
 
 ## Branches
 
@@ -145,3 +146,4 @@ its description.
 - [API Usage Guide](docs/usage.md): ownership, callbacks and error handling from the caller's side
 - [Criterion Testing Guide](docs/criterion-guide.md)
 - [Memory Debugging Guide](docs/memory-debugging.md)
+- [Editor Setup](docs/editor-setup.md)
