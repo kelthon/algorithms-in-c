@@ -23,7 +23,7 @@ records the conventions so they stay consistent over time.
 
 | Tool | Needed for |
 | --- | --- |
-| CMake ≥ 4.1 | Configuring and building |
+| CMake ≥ 4.3 | Configuring and building |
 | GCC or Clang with C23 support | Compiling (`-std=c23`/`c2x`) |
 | Criterion | Unit tests (found through `pkg-config`) |
 | just | Command shortcuts (`just build`, `just test`, …) |
