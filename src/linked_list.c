@@ -128,8 +128,13 @@ static bool list_node_remove(ListNode** node, void** data,
 /// Scans the list for a value and reports its index and previous node.
 static int list_find_value(const List* list, void* value,
                            ComparisonCallback compare_values, void* context,
-                           ListNode* previous_node) {
+                           ListNode** previous_node) {
   if (list_is_empty(list)) {
+    errno = EINVAL;
+    return -1;
+  }
+
+  if (compare_values == nullptr) {
     errno = EINVAL;
     return -1;
   }
@@ -151,11 +156,7 @@ static int list_find_value(const List* list, void* value,
   }
 
   if (previous_node != nullptr) {
-    if (prev_node == nullptr) {
-      previous_node = nullptr;
-    } else {
-      *previous_node = *prev_node;
-    }
+    *previous_node = prev_node;
   }
 
   return count;
@@ -357,13 +358,9 @@ bool list_remove_value(List* list, void* target_value,
     return false;
   }
 
-  // Sentinel standing in for "no previous node"; list_find_value copies
-  // the real previous node's fields into it when one exists.
-  ListNode temporally = {.data = nullptr, .next = nullptr};
-  ListNode* previous_node = &temporally;
-
+  ListNode* previous_node;
   if (list_find_value(list, target_value, compare_values, context,
-                      previous_node) == -1) {
+                      &previous_node) == -1) {
     return false;
   }
 

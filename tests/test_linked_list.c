@@ -1006,10 +1006,15 @@ static int compare_ints(const void* left, const void* right, void* context) {
   return *(const int*)left - *(const int*)right;
 }
 
-// Known bug: list_find_value copies the previous node into a stack
-// sentinel, so list_remove_value relinks the copy instead of the list
-// (crashes for a middle element, fails for the head).
-TestSuite(list_remove_value, .disabled = true);
+/// Matches when |left - right| <= *(int*)context.
+static int compare_ints_within(const void* left, const void* right,
+                               void* context) {
+  int diff = *(const int*)left - *(const int*)right;
+  int tolerance = *(const int*)context;
+  return (diff >= -tolerance && diff <= tolerance) ? 0 : diff;
+}
+
+TestSuite(list_remove_value);
 
 Test(list_remove_value, head) {
   int values[] = {1, 2, 3};
@@ -1021,6 +1026,8 @@ Test(list_remove_value, head) {
                               (void**)&removed));
   cr_expect(eq(ptr, removed, &values[0]));
   cr_expect(eq(u32, list_length(list), 2));
+  cr_expect(eq(int, list_get_int(list, 0), 2));
+  cr_expect(eq(int, list_get_int(list, 1), 3));
 
   list_delete(&list);
 }
@@ -1034,7 +1041,75 @@ Test(list_remove_value, middle) {
   cr_assert(list_remove_value(list, &target, compare_ints, nullptr,
                               (void**)&removed));
   cr_expect(eq(ptr, removed, &values[1]));
+  cr_expect(eq(u32, list_length(list), 2));
+  cr_expect(eq(int, list_get_int(list, 0), 1));
   cr_expect(eq(int, list_get_int(list, 1), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, tail) {
+  int values[] = {1, 2, 3};
+  int target = 3;
+  int extra = 4;
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_value(list, &target, compare_ints, nullptr,
+                              (void**)&removed));
+  cr_expect(eq(ptr, removed, &values[2]));
+  cr_expect(eq(u32, list_length(list), 2));
+  // The new tail must end in nullptr, or append walks into the freed node.
+  cr_assert(list_append(list, &extra));
+  cr_expect(eq(int, list_get_int(list, -1), 4));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, single_element) {
+  int value = 42;
+  int target = 42;
+  List* list = list_create();
+  cr_assert(list_push(list, &value));
+  int* removed = nullptr;
+
+  cr_assert(list_remove_value(list, &target, compare_ints, nullptr,
+                              (void**)&removed));
+  cr_expect(eq(ptr, removed, &value));
+  cr_expect(list_is_empty(list));
+  cr_expect(eq(u32, list_length(list), 0));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, removes_only_first_match) {
+  int values[] = {1, 2, 2, 3};
+  int target = 2;
+  List* list = list_from_values(values, 4);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_value(list, &target, compare_ints, nullptr,
+                              (void**)&removed));
+  cr_expect(eq(ptr, removed, &values[1]));
+  cr_expect(eq(u32, list_length(list), 3));
+  cr_expect(eq(int, list_get_int(list, 0), 1));
+  cr_expect(eq(int, list_get_int(list, 1), 2));
+  cr_expect(eq(int, list_get_int(list, 2), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, forwards_context) {
+  int values[] = {10, 20, 30};
+  int target = 22;
+  int tolerance = 3;
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  cr_assert(list_remove_value(list, &target, compare_ints_within, &tolerance,
+                              (void**)&removed));
+  cr_expect(eq(ptr, removed, &values[1]));
+  cr_expect(eq(u32, list_length(list), 2));
 
   list_delete(&list);
 }
@@ -1049,7 +1124,57 @@ Test(list_remove_value, not_found) {
   cr_expect(not(list_remove_value(list, &target, compare_ints, nullptr,
                                   (void**)&removed)));
   cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(ptr, removed, nullptr));
   cr_expect(eq(u32, list_length(list), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, empty_and_null_list) {
+  List* list = list_create();
+  int target = 1;
+  int* removed = nullptr;
+
+  errno = 0;
+  cr_expect(not(list_remove_value(list, &target, compare_ints, nullptr,
+                                  (void**)&removed)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  cr_expect(not(list_remove_value(nullptr, &target, compare_ints, nullptr,
+                                  (void**)&removed)));
+  cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, null_comparator) {
+  int values[] = {1, 2, 3};
+  int target = 2;
+  List* list = list_from_values(values, 3);
+  int* removed = nullptr;
+
+  errno = 0;
+  cr_expect(not(
+      list_remove_value(list, &target, nullptr, nullptr, (void**)&removed)));
+  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(ptr, removed, nullptr));
+  cr_expect(eq(u32, list_length(list), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_value, without_output_destroys_data) {
+  List* list = list_create();
+  list_set_destroy_callback(list, free_and_count);
+  for (int i = 0; i < 3; i++) {
+    cr_assert(list_append(list, new_int(i)));
+  }
+
+  int target = 1;
+  cr_assert(list_remove_value(list, &target, compare_ints, nullptr, nullptr));
+  cr_expect(eq(int, destroyed_count, 1));
+  cr_expect(eq(u32, list_length(list), 2));
 
   list_delete(&list);
 }
