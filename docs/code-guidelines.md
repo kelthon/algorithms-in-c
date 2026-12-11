@@ -46,7 +46,7 @@ silently depending on one compiler's dialect.
 C23 is the *current* target, not a permanent constraint: the library is
 expected to also support C99 in the future (tracked through
 `CMakePresets.json`, which is where a future `c99` preset would live
-alongside `debug`/`release`). Treat this as a direction the project is
+alongside `debug`/`release`/`asan`). Treat this as a direction the project is
 moving toward, not yet a finished setup — when relying on a C23-only
 feature (`nullptr`, `true`/`false` as keywords), keep in mind it may need
 a `<stdbool.h>`/`NULL` fallback once C99 support actually lands, and don't
@@ -55,67 +55,122 @@ handling) than necessary.
 
 ### CMake structure
 
-- `obj_target` — an `OBJECT` library compiling every `src/*.c` file once.
-- `aic` — the public `STATIC` library, linking `obj_target`. Splitting the
-  compile step (`obj_target`) from the link step (`aic`) means the same
-  compiled objects could back more than one output (e.g. a future shared
-  library) without recompiling.
-- `demo` — an executable target linking `aic`, built from `src/main.c`.
-  `main.c` is excluded from `SRC_FILES` via `list(REMOVE_ITEM ...)` because
-  it belongs to the demo binary, not the reusable library — a static
-  library must not embed a `main()`.
+`CMakeLists.txt` requires CMake 4.3 and defines three targets:
 
-#### Source collection via `file(GLOB ...)` — current approach
+| Target | Kind | Built from |
+| --- | --- | --- |
+| `core_objects` | `OBJECT` library | every `src/*.c` except `main.c` (`AIC_SOURCES`) |
+| `aic` | `STATIC` library (`libaic.a`) | links `core_objects` |
+| `demo` | executable | `src/main.c`, links `aic` |
 
-`CMakeLists.txt` collects sources with `file(GLOB SRC_FILES
-"${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")` instead of listing each file by
-name.
+- `core_objects` carries the public include directory
+  (`target_include_directories(... PUBLIC include)`), so anything linking
+  `aic` gets `include/` on its include path without repeating it.
+- Splitting the compile step (`core_objects`) from the link step (`aic`)
+  means the same compiled objects could back more than one output (e.g. a
+  future shared library) without recompiling.
+- `main.c` is removed from `AIC_SOURCES` with `list(REMOVE_ITEM ...)`
+  because it belongs to the demo binary: a static library must not embed
+  a `main()`.
 
-CMake's own documentation discourages `GLOB` for this exact reason: if you
-add a new `.c` file, CMake has no way to know the file list changed unless
-something re-runs `cmake` configure — a stale build can silently miss the
-new file.
+Every source file in `src/` other than `main.c` becomes part of the
+library automatically, whether it implements a data structure
+(`linked_list.c`) or standalone functions (`utils.c`, a future
+`binary_search.c`). Adding a module means adding `src/<name>.c` and
+`include/<name>.h`; no CMake change is needed.
 
-This is the **current, accepted trade-off** — not an oversight, but also
-not necessarily permanent. The mitigation today is that this project is
-never built with a bare `cmake --build`: both `just build` and direct
-usage go through `cmake --workflow --preset <mode>` (see
-`CMakePresets.json`), and a workflow preset always re-runs the `configure`
-step before `build`. That reconfigure re-evaluates the `GLOB` and picks up
-new files.
+#### Source collection via `file(GLOB ... CONFIGURE_DEPENDS)`
 
-**The caveat that must be documented alongside this choice:** this
-guarantee only holds through the workflow preset. If someone runs
-`cmake --build build/debug` directly (skipping configure), a newly added
-source file will silently not be compiled. Don't "fix" this by adding
-incremental build shortcuts that skip the workflow preset — the GLOB
-choice depends on configure always running first.
+Sources are collected with a glob instead of an explicit file list:
 
-If the source layout changes later (e.g. splitting sources per language
-standard for the planned C99 support), revisit whether explicit file
-lists become the better trade-off at that point — this section describes
-today's choice, not a rule to defend indefinitely.
+```cmake
+file(GLOB AIC_SOURCES CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+)
+```
+
+A plain `GLOB` is evaluated only when CMake configures, so a new `.c`
+file is silently left out of a build that skips configure (a bare
+`cmake --build`). That is why CMake's documentation discourages it.
+
+`CONFIGURE_DEPENDS` closes that gap: the generated build system re-checks
+the glob on every build and re-runs configure when its result changes, so
+`cmake --build build/debug` picks up a new `src/*.c` file too. It is
+supported by the Makefile and Ninja generators, which are the ones this
+project uses. The cost is a directory scan on each build, negligible at
+this size.
+
+**Caveats:**
+
+- **`tests/CMakeLists.txt` still uses a plain `GLOB`** for `test_*.c`. A
+  new test file alone is not picked up by a bare `cmake --build`; run
+  `just build` (workflow preset, which always configures) after adding
+  one. It is only picked up by a bare build when a change to `src/`
+  happens to trigger a reconfigure at the same time.
+- **`CONFIGURE_DEPENDS` is a `file(GLOB)` option only.** Passing it to
+  `list(REMOVE_ITEM ...)` has no effect: it is treated as one more item
+  to remove.
+
+If the source layout changes (e.g. sources split per language standard
+for the planned C99 support), revisit whether explicit file lists become
+the better trade-off.
 
 ### Presets (`CMakePresets.json`)
 
-`debug` and `release` each define a matching configure/build/test/workflow
-preset. The workflow preset is the one entry point that chains
-configure → build (and, via `ctest --preset`, test) so a single command
-always produces a fully reconfigured, fully built tree.
+Each mode defines a matching configure, build, test and workflow preset:
 
-Output directories are redirected under `build/<mode>/{bin,lib}` via
-`CMAKE_RUNTIME_OUTPUT_DIRECTORY` / `CMAKE_LIBRARY_OUTPUT_DIRECTORY` /
-`CMAKE_ARCHIVE_OUTPUT_DIRECTORY`, so debug and release artifacts never
-collide in the same directory.
+| Preset | Build type | Binary dir | Purpose |
+| --- | --- | --- | --- |
+| `debug` | `Debug` | `build/debug` | Day-to-day development (default of every `just` recipe) |
+| `release` | `Release` | `build/release` | Optimized build; uses the `Unix Makefiles` generator explicitly |
+| `asan` | `Debug` (inherits `debug`) | `build/asan` | AddressSanitizer + UBSan, see [Memory Debugging Guide](memory-debugging.md) |
+
+- **Workflow presets** chain configure → build, so `cmake --workflow
+  --preset <mode>` always produces a freshly configured, fully built
+  tree. This is what `just build` runs.
+- **Test presets** set `outputOnFailure`, so `ctest` prints Criterion's
+  output for a failing executable. The `asan` test preset also sets
+  `ASAN_OPTIONS=abort_on_error=1` and
+  `UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1`; without them UBSan
+  only prints a warning and the test still passes.
+- **`asan` adds its flags through cache variables**: `CMAKE_C_FLAGS`
+  (`-fsanitize=address,undefined -fno-omit-frame-pointer`) and
+  `CMAKE_EXE_LINKER_FLAGS` (`-fsanitize=address,undefined`). Both are
+  required, or linking fails with undefined `__asan_*`/`__ubsan_*`
+  symbols. Inheriting `debug` keeps `-g` and no optimizations.
+- **Output directories** are redirected to `build/<mode>/{bin,lib}` (and
+  `build/<mode>/tests` for test executables) via
+  `CMAKE_RUNTIME_OUTPUT_DIRECTORY` / `CMAKE_LIBRARY_OUTPUT_DIRECTORY` /
+  `CMAKE_ARCHIVE_OUTPUT_DIRECTORY`, so the three modes never share
+  artifacts.
+
+A new mode (e.g. the future `c99`) is added as one more set of four
+presets, not as flags passed by hand.
 
 ### `justfile`: ergonomics only
 
-`justfile` is a thin wrapper around the CMake/CTest commands above (`just
-build [mode]` → `cmake --workflow --preset <mode>`, `just test [tname]
-[mode]` → `ctest --preset <mode> [-R <tname>]`). It carries no build logic
-of its own — CMake and the presets remain the single source of truth for
-how the project actually builds. If a `just` recipe and a raw `cmake`
-invocation ever disagree, the `just` recipe is the one to fix.
+`justfile` is a thin wrapper around the CMake/CTest commands above. It
+carries no build logic of its own: CMake and the presets remain the
+single source of truth. If a `just` recipe and a raw `cmake` invocation
+ever disagree, the `just` recipe is the one to fix.
+
+| Recipe | Runs |
+| --- | --- |
+| `just build [mode]` | `cmake --workflow --preset <mode>` |
+| `just test [name] [mode]` | `ctest --preset <mode> [-R "^<name>$"]` |
+| `just test-asan [name]` | `just build asan`, then `ctest --preset asan [-R "^<name>$"]` |
+| `just run [binary] [mode]` | `./build/<mode>/bin/<binary>` (default: `demo`) |
+| `just clean` | `rm -rf build/` (every mode) |
+
+- `[name]` is a test **executable** (`test_utils`), matched exactly; to
+  run a single `Test()` case, call the executable with `--filter` (see
+  [Criterion Testing Guide](criterion-guide.md)).
+- The first argument of `just test` is the name, so running every test in
+  another mode needs an empty name: `just test "" release`.
+- **Exception: `cc` / `ccx`** compile and run a single `src/` file
+  directly with `gcc`, outside CMake (no presets, include path or
+  warning flags). They are scratch helpers for quick experiments, not a
+  way to build the library.
 
 ### Compiler flags
 
@@ -130,17 +185,23 @@ applies globally to every target:
   that arithmetic is exactly the kind of bug this flag catches at compile
   time instead of at runtime.
 - `-fanalyzer` — GCC's static analyzer, catching a class of issues (e.g.
-  double-free, leak-on-early-return) that warnings alone don't reach.
+  double-free, leak-on-early-return) that warnings alone don't reach. It
+  caught the double free in `list_clear` during development.
   `.clangd` explicitly removes `-fanalyzer` (and the common typo
   `-fanalyser`) from the flags it passes to clangd, since that flag is
   GCC-specific and clangd doesn't understand it — this is not a
   contradiction, just keeping editor tooling and the real build in sync
   without one crashing on the other's flag.
 
+The build is expected to be **warning-free**; the pull request checklist
+requires it.
+
 `CMAKE_EXPORT_COMPILE_COMMANDS ON`, plus the `copy_compile_commands`
 custom target, keeps a `compile_commands.json` at the repo root in sync
 with the latest configure, so clangd (and any other LSP reading that
-file) always sees accurate flags without a manual step.
+file) always sees accurate flags without a manual step. The copy comes
+from **whichever preset was built last**: after `just build asan` the
+editor sees the sanitizer flags until the next `just build`.
 
 ### Testing integration
 
@@ -149,6 +210,28 @@ IMPORTED_TARGET criterion)` wires Criterion in via `pkg-config` rather
 than vendoring it or fetching it via `FetchContent` — Criterion is
 expected to be a system dependency, consistent with the README listing it
 under "Dependencies" rather than as a bundled submodule.
+
+`tests/CMakeLists.txt` turns every `tests/test_*.c` into its own
+executable:
+
+- named after the file (`test_linked_list.c` → `test_linked_list`),
+- linked against `PkgConfig::Criterion` and `aic`,
+- placed in `build/<mode>/tests/`,
+- registered in CTest under the same name.
+
+So one CTest entry is one **file**, not one `Test()` case: `ctest` reports
+`test_linked_list` as a whole, and Criterion's own output (shown on
+failure) names the failing case. Test files have no `main()`; Criterion
+provides it.
+
+### Installation (not yet)
+
+The `install(...)` rules at the end of `CMakeLists.txt` (library,
+headers, and a `find_package(algorithms-in-c)` export) are commented
+out. Until they are enabled, the library is consumed by linking
+`build/<mode>/lib/libaic.a` directly, as shown in the README. When they
+are enabled, the header rule must install every `include/*.h`, not only
+`linked_list.h`.
 
 ---
 
