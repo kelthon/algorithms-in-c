@@ -1,0 +1,24 @@
+{
+  // CMake: always use CMakePresets.json (debug, release, asan).
+  "cmake.useCMakePresets": "always",
+  "cmake.configureOnOpen": true,
+
+  // clangd provides completion, diagnostics and formatting (.clangd,
+  // .clang-format, compile_commands.json at the repo root).
+  // cpptools stays installed only for the debugger (launch.json "cppdbg").
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "C_Cpp.formatting": "disabled",
+  "clangd.arguments": [
+    "--background-index",
+    "--header-insertion=never",
+    "--query-driver=/usr/bin/cc,/usr/bin/gcc*,/usr/bin/clang*"
+  ],
+
+  "[c]": {
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+    "editor.formatOnSave": true
+  },
+  "files.associations": {
+    "*.h": "c"
+  }
+}

@@ -69,6 +69,24 @@ rules.ninja
 build.ninja
 *.ninja_log
 
-# IDE's and text editors config
-.vscode/
+# Editors: shared VS Code config is versioned, personal files are not
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/settings.json
+!.vscode/tasks.json
+*.code-workspace
+
+# CLion
+.idea/
+cmake-build-*/
+
+# Vim / Neovim
 .nvim.lua
+.exrc
+Session.vim
+*.swp
+*.swo
+
+# clangd index
+.cache/

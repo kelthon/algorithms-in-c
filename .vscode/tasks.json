@@ -1,0 +1,82 @@
+{
+  // Mirrors the justfile, but calls cmake/ctest directly so it works without
+  // `just`. Also read by overseer.nvim (Neovim).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build: debug",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--workflow", "--preset", "debug"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": {
+        "base": "$gcc",
+        "fileLocation": ["autoDetect", "${workspaceFolder}"]
+      }
+    },
+    {
+      "label": "build: asan",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--workflow", "--preset", "asan"],
+      "group": "build",
+      "problemMatcher": {
+        "base": "$gcc",
+        "fileLocation": ["autoDetect", "${workspaceFolder}"]
+      }
+    },
+    {
+      "label": "build: release",
+      "type": "process",
+      "command": "cmake",
+      "args": ["--workflow", "--preset", "release"],
+      "group": "build",
+      "problemMatcher": {
+        "base": "$gcc",
+        "fileLocation": ["autoDetect", "${workspaceFolder}"]
+      }
+    },
+    {
+      "label": "test: debug",
+      "type": "process",
+      "command": "ctest",
+      "args": ["--preset", "debug"],
+      "dependsOn": "build: debug",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "test: asan",
+      "type": "process",
+      "command": "ctest",
+      "args": ["--preset", "asan"],
+      "dependsOn": "build: asan",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "test: current file",
+      "detail": "Runs the test executable of the open tests/test_*.c file",
+      "type": "process",
+      "command": "ctest",
+      "args": ["--preset", "debug", "-R", "^${fileBasenameNoExtension}$"],
+      "dependsOn": "build: debug",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "run: demo",
+      "type": "process",
+      "command": "${workspaceFolder}/build/debug/bin/demo",
+      "dependsOn": "build: debug",
+      "problemMatcher": []
+    },
+    {
+      "label": "clean",
+      "type": "process",
+      "command": "cmake",
+      "args": ["-E", "rm", "-rf", "${workspaceFolder}/build"],
+      "problemMatcher": []
+    }
+  ]
+}
