@@ -23,7 +23,7 @@ file(GLOB AIC_SOURCES CONFIGURE_DEPENDS
 )
 
 # Excludes main.c, which belongs to the demo executable, not the library
-list(REMOVE_ITEM AIC_SOURCES CONFIGURE_DEPENDS
+list(REMOVE_ITEM AIC_SOURCES
   "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c"
 )
 

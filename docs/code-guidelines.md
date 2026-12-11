@@ -100,16 +100,12 @@ supported by the Makefile and Ninja generators, which are the ones this
 project uses. The cost is a directory scan on each build, negligible at
 this size.
 
-**Caveats:**
+`tests/CMakeLists.txt` collects `tests/test_*.c` the same way, so a new
+test file is also picked up without a manual reconfigure.
 
-- **`tests/CMakeLists.txt` still uses a plain `GLOB`** for `test_*.c`. A
-  new test file alone is not picked up by a bare `cmake --build`; run
-  `just build` (workflow preset, which always configures) after adding
-  one. It is only picked up by a bare build when a change to `src/`
-  happens to trigger a reconfigure at the same time.
-- **`CONFIGURE_DEPENDS` is a `file(GLOB)` option only.** Passing it to
-  `list(REMOVE_ITEM ...)` has no effect: it is treated as one more item
-  to remove.
+`CONFIGURE_DEPENDS` is a `file(GLOB)` option only: passed to another
+command, such as `list(REMOVE_ITEM ...)`, it has no effect and is treated
+as one more list item.
 
 If the source layout changes (e.g. sources split per language standard
 for the planned C99 support), revisit whether explicit file lists become

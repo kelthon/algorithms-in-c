@@ -1,5 +1,5 @@
 # Finds all test files on tests directory
-file(GLOB TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/test_*.c")
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test_*.c")
 
 foreach(test_src ${TEST_SOURCES})
   # Gets tests names without file extension
