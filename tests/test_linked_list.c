@@ -996,15 +996,33 @@ Test(list_remove_at, negative_index) {
   list_delete(&list);
 }
 
-// Known bug: index 0 is special-cased before normalizing, so -length (the
-// head) reaches list_node_get_previous, which has no previous node for it.
-Test(list_remove_at, negative_index_at_head, .disabled = true) {
+Test(list_remove_at, negative_index_at_head) {
   int values[] = {1, 2, 3};
   List* list = list_from_values(values, 3);
   int* removed = nullptr;
 
+  errno = 0;
   cr_assert(list_remove_at(list, -3, (void**)&removed));
+  cr_expect(eq(int, errno, 0));
   cr_expect(eq(ptr, removed, &values[0]));
+  cr_expect(eq(u32, list_length(list), 2));
+  cr_expect(eq(int, list_get_int(list, 0), 2));
+  cr_expect(eq(int, list_get_int(list, 1), 3));
+
+  list_delete(&list);
+}
+
+Test(list_remove_at, negative_index_single_element) {
+  int value = 42;
+  List* list = list_create();
+  cr_assert(list_push(list, &value));
+  int* removed = nullptr;
+
+  errno = 0;
+  cr_assert(list_remove_at(list, -1, (void**)&removed));
+  cr_expect(eq(int, errno, 0));
+  cr_expect(eq(ptr, removed, &value));
+  cr_expect(list_is_empty(list));
 
   list_delete(&list);
 }
@@ -1017,6 +1035,13 @@ Test(list_remove_at, out_of_bounds) {
   errno = 0;
   cr_expect(not(list_remove_at(list, 3, (void**)&removed)));
   cr_expect(eq(int, errno, EINVAL));
+
+  // -4 is past the head; index_from_zero maps it to 0, which must not be
+  // mistaken for a valid head removal.
+  errno = 0;
+  cr_expect(not(list_remove_at(list, -4, (void**)&removed)));
+  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(ptr, removed, nullptr));
   cr_expect(eq(u32, list_length(list), 3));
 
   list_delete(&list);

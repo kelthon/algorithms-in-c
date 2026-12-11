@@ -338,11 +338,20 @@ bool list_remove_at(List* list, int index, void** removed_data) {
     return list_pop(list, removed_data);
   }
 
+  errno = 0;  // index_from_zero only writes errno on failure.
   uint32_t i = index_from_zero(index, list->length);
-  ListNode* prev_node = list_node_get_previous(list, i);
+  if (errno == EINVAL) {
+    return false;
+  }
 
+  if (i == 0) {
+    return list_pop(list, removed_data);
+  }
+
+  ListNode* prev_node = list_node_get_previous(list, i);
   // Node was not found or node is unreachable
   if (prev_node == nullptr || prev_node->next == nullptr) {
+    errno = EINVAL;
     return false;
   }
 
