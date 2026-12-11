@@ -228,13 +228,7 @@ bool list_insert(List* list, int position, void* data) {
     return list_append(list, data);
   }
 
-  uint32_t prev_node_index = 0;
-
-  if (!index_normalize(position - 1, list->length, &prev_node_index)) {
-    return false;
-  }
-
-  prev_node = list_node_get(list, prev_node_index);
+  prev_node = list_node_get(list, index - 1);
   if (prev_node == nullptr) {
     errno = EINVAL;
     return false;
