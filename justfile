@@ -1,71 +1,93 @@
-# Convenience commands for common CMake development tasks.
+presets := "debug|release|asan"
 
 default: help
 
-cc file mode="debug":
-    #!/usr/bin/env bash
-    gcc src/{{ file }} -o bin/"${file%.*}".out
+# Show commands and common usage examples
+[group('help')]
+help:
+    @just --list --unsorted
+    @echo ""
+    @echo "Examples:"
+    @echo "  just build -m release"
+    @echo "  just test -m asan test_utils"
+    @echo "  just gdb-test -f 'index_from_zero/negative_index_valid' test_utils"
+    @echo "  just valgrind demo"
+    @echo "  just fmt --check"
 
-ccx file: (cc file)
-    #!/usr/bin/env bash
-    ./bin/"${file%.*}".out
-
-
-# Configures and builds the project using the specified CMake preset.
+# Configure and build using a CMake workflow preset
+[group('build')]
+[arg("mode", long, short, pattern=presets)]
 build mode="debug":
     cmake --workflow --preset {{ mode }}
 
-# Runs the test suite or a specific test using the specified CTest preset.
-test testname="" mode="debug":
-    @if [ -n "{{ testname }}" ]; then \
-        ctest --preset {{ mode }} -R "^{{ testname }}$"; \
-    else \
-        ctest --preset {{ mode }}; \
-    fi
-
-# Builds with AddressSanitizer + UBSan and runs the tests (or one test).
-test-asan testname="": (build "asan")
-    @if [ -n "{{ testname }}" ]; then \
-        ctest --preset asan -R "^{{ testname }}$"; \
-    else \
-        ctest --preset asan; \
-    fi
-
-# Runs a built binary directly.
-run binary="demo" mode="debug":
-    ./build/{{ mode }}/bin/{{ binary }}
-
-# Removes all generated build artifacts.
+# Remove generated build artifacts
+[group('build')]
 clean:
-    rm -rf build/
+    rm -rf build/ bin/
 
-# Shows command help
-help:
-    @echo "CMake command runner written using justfile"
-    @echo ""
-    @echo "Usage:"
-    @echo "  just <command> [arguments]"
-    @echo ""
-    @echo "Commands:"
-    @echo "  build [mode]                 Configure and build the project."
-    @echo "                               → cmake --workflow --preset <mode>"
-    @echo "                               mode: debug (default), release, asan"
-    @echo ""
-    @echo "  clean                        Remove generated build artifacts."
-    @echo "                               → rm -rf build"
-    @echo ""
-    @echo "  help                         Show this message."
-    @echo ""
-    @echo "  test [tname] [mode]          Run all tests or a specific test."
-    @echo "                               → ctest --preset <mode> [-R <testname>]"
-    @echo "                               testname: optional"
-    @echo "                               mode: debug (default), release, asan"
-    @echo ""
-    @echo "  test-asan [tname]            Build with sanitizers and run the tests."
-    @echo "                               → cmake --workflow --preset asan"
-    @echo "                               → ctest --preset asan [-R <testname>]"
-    @echo ""
-    @echo "  run                          Run a built binary"
-    @echo "                               binary: default(demo)"
-    @echo "                               mode: debug (default), release"
-    @echo ""
+# Run all tests or a specific test suite via CTest
+[group('test')]
+[arg("mode", long, short, pattern=presets)]
+test suite="" mode="debug":
+    ctest --preset {{ mode }} {{ if suite != "" { "-R ^" + suite + "$" } else { "" } }}
+
+# Build and run tests with ASan + UBSan
+[group('test')]
+test-asan suite="": (build "asan") (test suite "asan")
+
+# Run a single Criterion test suite with an optional --filter pattern
+[group('test')]
+[arg("mode", long, short, pattern=presets)]
+[arg("filter", long, short)]
+test-run suite filter="" mode="debug":
+    ./build/{{ mode }}/tests/{{ suite }} {{ if filter != "" { "--filter=" + quote(filter) } else { "" } }}
+
+# Run a built binary (extra args are forwarded)
+[group('run')]
+[arg("mode", long, short, pattern=presets)]
+run binary="demo" mode="debug" *args:
+    ./build/{{ mode }}/bin/{{ binary }} {{ args }}
+
+# Debug a Criterion test with GDB and .gdbinit
+[group('debug')]
+[arg("filter", long, short)]
+gdb-test suite filter="": (build "debug")
+    gdb -x .gdbinit --args ./build/debug/tests/{{ suite }} -j1 {{ if filter != "" { "--filter=" + quote(filter) } else { "" } }}
+
+# Debug a built binary with GDB and .gdbinit
+[group('debug')]
+gdb binary="demo" *args: (build "debug")
+    gdb -x .gdbinit --args ./build/debug/bin/{{ binary }} {{ args }}
+
+# Run a binary under Valgrind (debug build)
+[group('debug')]
+valgrind binary="demo" *args: (build "debug")
+    valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./build/debug/bin/{{ binary }} {{ args }}
+
+# Run a Criterion test suite under Valgrind (debug build)
+[group('debug')]
+[arg("filter", long, short)]
+valgrind-test suite filter="": (build "debug")
+    valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes --trace-children=yes \
+        ./build/debug/tests/{{ suite }} -j1 {{ if filter != "" { "--filter=" + quote(filter) } else { "" } }}
+
+# Format C sources/headers (use -c/--check to verify without modifying)
+[group('tools')]
+[arg("check", long, short, value="--dry-run --Werror")]
+fmt check="-i":
+    clang-format {{ check }} src/*.c include/*.h tests/*.c
+
+# Quick single-file compile (outside CMake)
+[group('tools')]
+[arg("mode", long, short, pattern=presets)]
+cc file mode="debug" *flags:
+    mkdir -p bin
+    gcc -std=c23 -Wall -Wextra -Iinclude \
+        {{ if mode == "release" { "-O2" } else if mode == "asan" { "-g -O1 -fsanitize=address,undefined" } else { "-g -O0" } }} \
+        src/{{ file }} {{ flags }} -o bin/{{ file_stem(file) }}.out
+
+# Quick single-file compile & run
+[group('tools')]
+[arg("mode", long, short, pattern=presets)]
+ccx file mode="debug" *args: (cc file mode)
+    ./bin/{{ file_stem(file) }}.out {{ args }}
