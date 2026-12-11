@@ -400,7 +400,7 @@ bool list_remove_value(List* list, void* target_value,
 }
 
 /// Swaps the data of the elements at two positions, leaving the nodes in place.
-bool list_swap(const List* list, int occurrence_index, int destination_index) {
+bool list_swap(List* list, int occurrence_index, int destination_index) {
   if (list_is_empty(list)) {
     errno = EINVAL;
     return false;

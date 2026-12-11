@@ -576,6 +576,13 @@ Test(list_delete, null_arguments) {
 
 TestSuite(list_swap);
 
+// Regression (#5): list_swap mutates the list, so its parameter must be
+// non-const List*.
+static_assert(_Generic(&list_swap,
+              bool (*)(List*, int, int): true,
+              default: false),
+              "list_swap must take non-const List*");
+
 Test(list_swap, swaps_two_elements) {
   int values[] = {1, 2, 3};
   List* list = list_from_values(values, 3);

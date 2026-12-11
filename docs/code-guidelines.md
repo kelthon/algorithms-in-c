@@ -540,9 +540,9 @@ pointers, so writing a node's `data` or `next` compiles fine.
 
 **Why:** `const` in a signature is a promise to the caller. Functions that
 reorder or swap elements (`list_reverse`, `list_sort`) take a non-const
-pointer even when the compiler would accept `const`. `list_swap` still
-takes `const List*` and is tracked in
-[#5](https://github.com/kelthon/algorithms-in-c/issues/5).
+pointer even when the compiler would accept `const`. `list_swap`
+previously took `const List*` (fixed in
+[#5](https://github.com/kelthon/algorithms-in-c/issues/5)).
 
 ---
 

@@ -124,7 +124,7 @@ bool list_remove_value(List* list, void* target_value,
  * element), false if the list is empty or either index is out of bounds
  * (errno set).
  */
-bool list_swap(const List* list, int occurrence_index, int destination_index);
+bool list_swap(List* list, int occurrence_index, int destination_index);
 
 /**
  * @brief Returns the number of elements in the list.
