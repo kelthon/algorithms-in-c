@@ -26,7 +26,7 @@ records the conventions so they stay consistent over time.
 | CMake ≥ 4.3 | Configuring and building |
 | GCC or Clang with C23 support | Compiling (`-std=c23`/`c2x`) |
 | Criterion | Unit tests (found through `pkg-config`) |
-| just | Command shortcuts (`just build`, `just test`, …) |
+| just ≥ 1.55 | Command shortcuts (`just build`, `just test`, `just fmt`, …) |
 | clang-format | Formatting (`.clang-format` at the repo root) |
 | Valgrind | Optional, for memory debugging |
 
@@ -36,10 +36,12 @@ records the conventions so they stay consistent over time.
 just build        # configure + build (debug preset)
 just test         # run all tests
 just test-asan    # build with AddressSanitizer + UBSan and run all tests
+just fmt --check  # verify formatting against .clang-format
 ```
 
-Before opening a pull request, all three must succeed: the build without
-warnings, the tests passing, and no sanitizer errors or leaks.
+Before opening a pull request, all four must succeed: the build without
+warnings, the tests passing, no sanitizer errors or leaks, and clean
+formatting.
 
 - Writing tests: [Criterion Testing Guide](docs/criterion-guide.md)
 - Debugging memory errors: [Memory Debugging Guide](docs/memory-debugging.md)

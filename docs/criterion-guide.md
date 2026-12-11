@@ -51,15 +51,15 @@ Consequences:
 Build first, then run through `just`, CTest, or the binary directly.
 
 ```sh
-just build                 # configure + build (debug preset)
-just test                  # run every test executable (debug)
-just test test_utils       # run only the test_utils executable
-just test "" release       # run all tests with the release preset
+just build                                       # configure + build (debug preset)
+just test                                        # run every test executable (debug)
+just test test_utils                             # run only the test_utils executable
+just test -m release                             # run all tests with the release preset
+just test-run -f 'index_from_zero/*' test_utils  # run filtered Criterion cases
 ```
 
-> Note: `just test` takes the test name as its *first* argument, so the
-> mode must come second. `just test release` would try to run a test
-> named `release`.
+> Note: option flags (`-m`/`--mode`, `-f`/`--filter`) must come before
+> positional arguments.
 
 The equivalent raw commands:
 
@@ -330,9 +330,15 @@ Include `<errno.h>` in the test file.
    `CRASH` for that case only — the fork isolates it, so the other tests
    still run. Use the debug build so line numbers are available.
 
-3. Attach a debugger. Because each test is a child process, use
-   Criterion's built-in support instead of running `gdb` on the binary
-   directly:
+3. Attach a debugger. Because each test runs in a child process, plain
+   `gdb` won't stop at breakpoints inside a test. Either use the `just`
+   shortcut backed by `.gdbinit` (see [Editor Setup](editor-setup.md#debugging-tests)):
+
+   ```sh
+   just gdb-test -f 'linked_list/push_single_element' test_linked_list
+   ```
+
+   Or use Criterion's built-in `gdbserver` support directly:
 
    ```sh
    ./build/debug/tests/test_linked_list --debug=gdb --filter='linked_list/push_single_element'
@@ -346,9 +352,10 @@ Include `<errno.h>` in the test file.
    ```
 
 4. Memory errors: run the executable under Valgrind with
-   `--trace-children=yes` so it follows the forked test processes, or
-   use a sanitizer build. See the
-   [Memory Debugging Guide](memory-debugging.md).
+   `--trace-children=yes` (shortcut: `just valgrind-test test_linked_list`
+   or `just valgrind-test -f '<filter>' test_linked_list`) so it follows the
+   forked test processes, or use a sanitizer build (`just test-asan`). See
+   the [Memory Debugging Guide](memory-debugging.md).
 
 ## Common pitfalls
 

@@ -55,8 +55,8 @@ Building compiles the C source files and produces the static library file (`liba
 **Using just (recommended):**
 
 ```bash
-just build          # builds in debug mode (default)
-just build release  # builds in release mode
+just build             # builds in debug mode (default)
+just build -m release  # builds in release mode
 ```
 
 **Using CMake directly:**
@@ -77,12 +77,13 @@ The project includes automated tests that verify each data structure works as ex
 **Using just:**
 
 ```bash
-just test                  # runs all tests in debug mode (default)
-just test test_utils       # runs only one test executable (debug)
-just test "" release       # runs all tests in release mode
+just test                        # runs all tests in debug mode (default)
+just test test_utils             # runs only one test executable (debug)
+just test -m release             # runs all tests in release mode
+just test -m release test_utils  # runs only one test executable (release)
 ```
 
-> The first argument of `just test` is the test name and the second is the mode, so to pick a mode while running every test, pass an empty name (`""`).
+> Flags like `-m` / `--mode` (`debug`, `release`, `asan`) go before positional arguments. To run a single Criterion case by filter, use `just test-run -f 'suite/case' test_utils`.
 
 **Using CMake directly:**
 

@@ -152,21 +152,29 @@ ever disagree, the `just` recipe is the one to fix.
 
 | Recipe | Runs |
 | --- | --- |
-| `just build [mode]` | `cmake --workflow --preset <mode>` |
-| `just test [name] [mode]` | `ctest --preset <mode> [-R "^<name>$"]` |
-| `just test-asan [name]` | `just build asan`, then `ctest --preset asan [-R "^<name>$"]` |
-| `just run [binary] [mode]` | `./build/<mode>/bin/<binary>` (default: `demo`) |
-| `just clean` | `rm -rf build/` (every mode) |
+| `just build [-m <mode>]` | `cmake --workflow --preset <mode>` (default: `debug`) |
+| `just clean` | `rm -rf build/ bin/` (every mode) |
+| `just test [-m <mode>] [suite]` | `ctest --preset <mode> [-R "^<suite>$"]` |
+| `just test-asan [suite]` | `just build -m asan`, then `ctest --preset asan [-R "^<suite>$"]` |
+| `just test-run [-m <mode>] [-f <filter>] <suite>` | `./build/<mode>/tests/<suite> [--filter='<filter>']` |
+| `just run [-m <mode>] [binary] [args...]` | `./build/<mode>/bin/<binary> [args...]` (default: `demo`) |
+| `just gdb [binary] [args...]` | Builds `debug`, then `gdb -x .gdbinit --args ./build/debug/bin/<binary> [args...]` |
+| `just gdb-test [-f <filter>] <suite>` | Builds `debug`, then `gdb -x .gdbinit --args ./build/debug/tests/<suite> -j1 [--filter='<filter>']` |
+| `just valgrind [binary] [args...]` | Builds `debug`, then `valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./build/debug/bin/<binary> [args...]` |
+| `just valgrind-test [-f <filter>] <suite>` | Builds `debug`, then `valgrind ... --trace-children=yes ./build/debug/tests/<suite> -j1 [--filter='<filter>']` |
+| `just fmt [-c\|--check]` | `clang-format -i` (or `--dry-run --Werror`) on `src/`, `include/`, `tests/` |
 
-- `[name]` is a test **executable** (`test_utils`), matched exactly; to
-  run a single `Test()` case, call the executable with `--filter` (see
+- Options (`-m`/`--mode`, `-f`/`--filter`, `-c`/`--check`) come **before**
+  positional arguments (e.g. `just test -m release test_utils`). Modes are
+  validated against `debug|release|asan`.
+- `[suite]` is a test **executable** (`test_utils`), matched exactly; to
+  run a single `Test()` case, use `just test-run -f '<filter>' <suite>` or
+  call the executable directly with `--filter` (see
   [Criterion Testing Guide](criterion-guide.md)).
-- The first argument of `just test` is the name, so running every test in
-  another mode needs an empty name: `just test "" release`.
 - **Exception: `cc` / `ccx`** compile and run a single `src/` file
-  directly with `gcc`, outside CMake (no presets, include path or
-  warning flags). They are scratch helpers for quick experiments, not a
-  way to build the library.
+  directly with `gcc` (`-std=c23 -Wall -Wextra -Iinclude`, plus `-m/--mode`
+  and extra flags), outside CMake. They are scratch helpers for quick
+  experiments, not a way to build the library.
 
 ### Compiler flags
 
@@ -196,7 +204,7 @@ requires it.
 custom target, keeps a `compile_commands.json` at the repo root in sync
 with the latest configure, so clangd (and any other LSP reading that
 file) always sees accurate flags without a manual step. The copy comes
-from **whichever preset was built last**: after `just build asan` the
+from **whichever preset was built last**: after `just build -m asan` the
 editor sees the sanitizer flags until the next `just build`.
 
 ### Testing integration

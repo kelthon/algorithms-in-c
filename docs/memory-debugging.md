@@ -60,6 +60,13 @@ Install it with your package manager (`apt install valgrind`,
 valgrind -q --leak-check=full --trace-children=yes ./build/debug/tests/test_linked_list -j1
 ```
 
+Shortcut via `just` (also ensures the `debug` preset is built and adds
+`--show-leak-kinds=all --track-origins=yes`):
+
+```sh
+just valgrind-test test_linked_list
+```
+
 | Flag | Why |
 | --- | --- |
 | `-q` | Quiet: prints only errors. No output = no problems found. |
@@ -85,6 +92,12 @@ valgrind --leak-check=full --trace-children=yes \
   ./build/debug/tests/test_linked_list --filter='list_clear/list_is_reusable_after_clear'
 ```
 
+Shortcut via `just`:
+
+```sh
+just valgrind-test -f 'list_clear/list_is_reusable_after_clear' test_linked_list
+```
+
 Dropping `-q` here is useful: you also get the heap summary
 (`in use at exit`, `total heap usage`) for just that test.
 
@@ -95,6 +108,13 @@ needed:
 
 ```sh
 valgrind --leak-check=full ./build/debug/bin/demo
+```
+
+Shortcut via `just`:
+
+```sh
+just valgrind        # defaults to demo
+just valgrind demo
 ```
 
 This is the quickest way to check the destroy-callback path
@@ -137,10 +157,10 @@ The `asan` CMake preset builds everything (library, demo and tests) with
 the sanitizers into `build/asan`, separate from `build/debug`:
 
 ```sh
-just build asan        # configure + build the asan preset
-just test-asan         # build (if needed) and run all tests with sanitizers
+just build -m asan         # configure + build the asan preset
+just test-asan             # build (if needed) and run all tests with sanitizers
 just test-asan test_utils  # only one test executable
-just run demo asan     # the demo binary, sanitized
+just run -m asan demo      # the demo binary, sanitized
 ```
 
 Equivalent raw commands:
@@ -192,7 +212,7 @@ compiled in, so every forked test process is checked.
 ### Sanitizers on a standalone program
 
 The library itself must also be built with the sanitizer, or bugs inside
-it are only partially detected. Link against the `build/asan` library (`just build asan`):
+it are only partially detected. Link against the `build/asan` library (`just build -m asan`):
 
 ```sh
 gcc -std=c2x -g -fsanitize=address,undefined -fno-omit-frame-pointer \
