@@ -1,8 +1,8 @@
 # Code Guidelines
 
 Coding standard for this repository: language/build setup, naming,
-error handling, include organization, and documentation/testing
-conventions — with the technical reasoning behind each choice, not just
+error handling, API design, types, include organization, and
+documentation/testing conventions — with the technical reasoning behind each choice, not just
 the rule.
 
 ## Foundation
@@ -19,6 +19,8 @@ rule.
 - [Build System](#build-system)
 - [Naming Conventions](#naming-conventions)
 - [Error Handling](#error-handling)
+- [API Design Conventions](#api-design-conventions)
+- [Types, Indices & const](#types-indices--const)
 - [Includes Organization](#includes-organization)
 - [Documentation & Tests](#documentation--tests)
 
@@ -316,6 +318,24 @@ convention; it's the same principle (avoid an ambiguous return value)
 applied to a case where there's no output parameter to make ambiguous in
 the first place.
 
+**Clear `errno` before calling a scalar helper and checking it.** These
+helpers write `errno` only on failure; on success they leave whatever
+value was already there. Library code that checks `errno` after one of
+them must reset it first, or a stale `EINVAL` from an earlier, unrelated
+failure makes a valid call look like a failure:
+
+```c
+errno = 0;  // index_from_zero only writes errno on failure.
+uint32_t index = index_from_zero(position, list->length);
+if (errno == EINVAL) {
+  return false;
+}
+```
+
+This is not hypothetical: `list_get` and `list_insert` skipped the reset
+and failed valid calls after an earlier failure (regression test:
+`linked_list::stale_errno_does_not_break_valid_calls`).
+
 **A `bool` return isn't always an error signal.** `list_is_empty` returns
 `bool`, but that boolean *is* the answer to the question being asked —
 it's not reporting success/failure of the call itself:
@@ -328,6 +348,116 @@ Don't assume every `bool`-returning function follows the error-handling
 contract above; check whether the function name asks a yes/no question
 (`is_*`, `has_*`) or performs an action that can fail (`list_push`,
 `list_remove_at`). The former's `bool` is data; the latter's is a status.
+
+---
+
+## API Design Conventions
+
+Rules every container and algorithm in the library follows, so callers
+learn them once. The caller-facing explanation, with examples, is in the
+[API Usage Guide](usage.md); this section covers what library code must
+do.
+
+### Containers store pointers and don't own data by default
+
+A container stores `void*` and never copies or frees the pointed-to data
+unless the caller registers a destroy callback (`*_set_destroy_callback`).
+
+**Why:** the container can't tell whether a pointer came from `malloc`,
+the stack or a global; freeing it by default would crash on the latter
+two. An explicit callback is the only way to know the data is heap-owned,
+and how to free it (a `struct` may own nested allocations).
+
+### Output pointers transfer ownership to the caller
+
+A removal function with an output pointer (`list_pop`, `list_remove_at`,
+`list_remove_value`) hands the data back and **must not** call the
+destroy callback on it. With a `nullptr` output pointer, it destroys the
+data instead (if a callback is set).
+
+**Why:** destroying data and then returning a pointer to it would give
+the caller a dangling pointer. The single helper that implements this
+(`list_node_remove`) is the place to reuse, not re-implement.
+
+### Functions that return a new container document data sharing
+
+Every function that builds a new container (`list_filter`, `list_map`,
+`list_copy`, …) states in its header whether the result **shares** data
+pointers with the source or holds **new** data, and what that means for
+destroy callbacks.
+
+**Why:** sharing data between two containers that both have a destroy
+callback is a double free; new data without one is a leak. The caller
+can only get this right if the contract says which case applies.
+
+### Callbacks
+
+- **Receive element data, never internal nodes.** Node types are private
+  to the `.c` file; exposing them lets callbacks corrupt the links.
+- **Take `void* context` as the last parameter**, forwarded unchanged from
+  the public call. C has no closures, so without it stateful callbacks
+  need globals (not reentrant, not thread-safe). A fixed position means
+  every callback in the library has the same shape.
+- **Return what the operation needs**: `int` for ordering
+  (`ComparisonCallback`, <0/0/>0), `bool` for filtering, `void*` for
+  producing a value, `void` when the callback only acts.
+- **Reuse the existing types in `include/utils.h`** before adding new
+  ones, e.g. a generic sort takes a `ComparisonCallback`, not a new
+  comparator type.
+- **Validate the callback pointer** like any other argument: a `nullptr`
+  callback fails with `EINVAL` (`list_remove_value` doesn't yet, see
+  [#1](https://github.com/kelthon/algorithms-in-c/issues/1)).
+
+---
+
+## Types, Indices & const
+
+### Lengths and indices
+
+| Kind | Type | Why |
+| --- | --- | --- |
+| Length / count / normalized index | `uint32_t` | Never negative; fixed width across platforms |
+| Caller-facing position | `int` | Negative positions count from the end (`-1` is the last element) |
+
+Normalize a position with `index_from_zero` once, at the start of the
+function, and work with the resulting `uint32_t` afterwards.
+
+**Watch the unsigned edge cases:**
+
+- `length - 1` on an empty container wraps to `UINT32_MAX` instead of
+  `-1`. Handle the empty case before subtracting (this was the
+  `list_append` bug).
+- Branch on the **normalized** index, not on the raw position: `-length`
+  and `0` both name the first element, so a check like
+  `if (position == 0)` misses half of the cases.
+
+### Never negate a signed value without converting first
+
+`-x` overflows when `x` is the minimum value of its type
+(`INT32_MIN`), which is undefined behavior. Convert to unsigned first,
+where negation is well defined and wraps:
+
+```c
+uint32_t distance = -(uint32_t)position;  // not (uint32_t)(-position)
+```
+
+`just test-asan` (UBSan) reports the signed version as
+`negation of -2147483648 cannot be represented in type 'int'`.
+`index_from_zero` still uses it, tracked in
+[#4](https://github.com/kelthon/algorithms-in-c/issues/4).
+
+### `const` means "does not modify the structure"
+
+A function takes `const T*` only if it does not modify the structure,
+**including through its internal nodes**. The compiler doesn't enforce
+the second part: a `const List*` still gives access to non-const node
+pointers, so writing a node's `data` or `next` compiles fine.
+
+**Why:** `const` in a signature is a promise to the caller. Functions that
+reorder or swap elements (`list_reverse`, `list_sort`) take a non-const
+pointer even when the compiler would accept `const`. `list_swap` still
+takes `const List*` and is tracked in
+[#5](https://github.com/kelthon/algorithms-in-c/issues/5).
 
 ---
 
@@ -407,8 +537,8 @@ resolves," not for "this is the correct, portable header to depend on."
 
 ### Language
 
-All docstrings and comments are written in **English**, regardless of the
-language used in commit messages, issues, or discussions.
+Everything in the repository is written in **English**: docstrings,
+comments, documentation, commit messages, issues and pull requests.
 
 ### Two layers of documentation
 
@@ -537,3 +667,27 @@ Test(linked_list, list_from) {
 }
 */
 ```
+
+#### What must be tested
+
+- **Every bug fix gets a regression test**, with a comment naming the bug
+  it guards against. It must fail before the fix and pass after.
+- **A known bug without a fix gets its test anyway, disabled**: mark it
+  `.disabled = true` and explain the cause in a comment (and link the
+  issue). It shows up as skipped instead of being forgotten; removing
+  the flag is part of the fix.
+- **Exception: functions that are declared but not defined.** A disabled
+  test is still compiled and linked, so tests for them stay commented
+  out until the function exists.
+- **Cover the edges, not only the happy path**: empty container, single
+  element, first/last position, negative and out-of-bounds indices,
+  `nullptr` arguments (and the resulting `errno`), and ownership (destroy
+  callback called or not).
+- **Check the return value before dereferencing an output pointer**
+  (`cr_assert` on the call first), so a failure is reported as a failed
+  assertion instead of a crash.
+- **`just test-asan` must pass** before merging: Criterion doesn't fail a
+  test for leaks or undefined behavior on its own.
+
+How to write and run the tests: [Criterion Testing Guide](criterion-guide.md).
+How to debug memory errors: [Memory Debugging Guide](memory-debugging.md).
