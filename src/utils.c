@@ -21,7 +21,7 @@ bool index_from_zero(int32_t position, uint32_t max, uint32_t* index) {
     return true;
   }
 
-  uint32_t distance_from_end = (uint32_t)(-position);
+  uint32_t distance_from_end = -(uint32_t)position;
 
   // Prevents wrap around and invalid access.
   if (distance_from_end > max) {

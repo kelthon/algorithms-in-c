@@ -94,3 +94,13 @@ Test(index_from_zero, null_output) {
   cr_assert(not(index_from_zero(0, 6, nullptr)));
   cr_expect(eq(int, errno, EINVAL));
 }
+
+// Regression (#4): negating INT32_MIN as signed int32_t is UB; converting
+// to uint32_t first keeps the negation well defined under UBSan.
+Test(index_from_zero, int32_min_out_of_bounds) {
+  uint32_t index = 99;
+
+  cr_assert(not(index_from_zero(INT32_MIN, 6, &index)));
+  cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
+  cr_expect(eq(int, errno, EINVAL));
+}
