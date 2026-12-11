@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 4.1)
+cmake_minimum_required(VERSION 4.3)
 project(algorithms-in-c VERSION 1.0 LANGUAGES C)
 
 # Sets the project standard to C23
@@ -18,16 +18,21 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -fanalyzer)
 
 # Compiles all source files into the aic library
-file(GLOB SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c")
+file(GLOB AIC_SOURCES CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
+)
 
 # Excludes main.c, which belongs to the demo executable, not the library
-list(REMOVE_ITEM SRC_FILES "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
+list(REMOVE_ITEM AIC_SOURCES CONFIGURE_DEPENDS
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c"
+)
 
-add_library(obj_target OBJECT ${SRC_FILES})
-target_include_directories(obj_target PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+add_library(core_objects OBJECT ${AIC_SOURCES})
+
+target_include_directories(core_objects PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 add_library(aic STATIC)
-target_link_libraries(aic PUBLIC obj_target)
+target_link_libraries(aic PUBLIC core_objects)
 
 # Adds demo target
 add_executable(demo "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
