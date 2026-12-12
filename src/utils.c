@@ -7,14 +7,19 @@
 
 /// Converts a possibly negative position into a zero-based index.
 bool index_normalize(int32_t position, uint32_t max, uint32_t* index) {
-  if (max == 0 || index == nullptr) {
+  if (index == nullptr) {
     errno = EINVAL;
+    return false;
+  }
+
+  if (max == 0) {
+    errno = ERANGE;
     return false;
   }
 
   if (position >= 0) {
     if ((uint32_t)position >= max) {
-      errno = EINVAL;
+      errno = ERANGE;
       return false;
     }
     *index = (uint32_t)position;
@@ -25,7 +30,7 @@ bool index_normalize(int32_t position, uint32_t max, uint32_t* index) {
 
   // Prevents wrap around and invalid access.
   if (distance_from_end > max) {
-    errno = EINVAL;
+    errno = ERANGE;
     return false;
   }
 

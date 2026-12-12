@@ -221,10 +221,29 @@ List* list_copy(const List* list, CopyDataCallback copy, void* context);
  * @brief Builds a new list from a raw array of values.
  *
  * @param argc Number of elements in argv.
- * @param argv Array of pointers to copy into the new list, in order.
- * @returns The new list, or nullptr on allocation failure.
+ * @param argv Array of pointers to copy into the new list, in order; may be
+ * nullptr when argc is 0.
+ * @returns The new list, or nullptr on invalid argument (EINVAL) or
+ * allocation failure (ENOMEM).
  */
 List* list_from(uint32_t argc, const void* argv[]);
+
+/**
+ * @brief Copies the list's element pointers into a newly allocated array.
+ *
+ * The caller owns the returned array and must free() it. Element pointers
+ * remain shared with the list.
+ *
+ * @param list Source list.
+ * @param array_length Output pointer that receives the number of elements.
+ * @returns Newly allocated array of element pointers, or nullptr if the list
+ * is empty (*array_length set to 0, errno unchanged) or on error (EINVAL for
+ * null arguments, EOVERFLOW if size overflows, ENOMEM on allocation failure).
+ */
+void** list_to_array(const List* list, uint32_t* array_length);
+
+
+void** list_to_array(const List* list, uint32_t* array_length);
 
 /**
  * @brief Registers the callback used to free element data.

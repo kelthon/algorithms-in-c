@@ -48,13 +48,18 @@ static bool list_data_validate(const List* list, void* data) {
 
 /// Walks the list and returns the node at the given index.
 static ListNode* list_node_get(const List* list, uint32_t index) {
-  if (list_is_empty(list)) {
+  if (list == nullptr) {
     errno = EINVAL;
     return nullptr;
   }
 
+  if (list->head == nullptr) {
+    errno = ENOENT;
+    return nullptr;
+  }
+
   if (index >= list->length) {
-    errno = EINVAL;
+    errno = ERANGE;
     return nullptr;
   }
 
@@ -67,7 +72,7 @@ static ListNode* list_node_get(const List* list, uint32_t index) {
   }
 
   if (node == nullptr || count != index) {
-    errno = EINVAL;
+    errno = ERANGE;
     return nullptr;
   }
 
@@ -76,13 +81,18 @@ static ListNode* list_node_get(const List* list, uint32_t index) {
 
 /// Walks the list and returns the node just before the given index.
 static ListNode* list_node_get_previous(const List* list, uint32_t index) {
-  if (list_is_empty(list)) {
+  if (list == nullptr) {
     errno = EINVAL;
     return nullptr;
   }
 
+  if (list->head == nullptr) {
+    errno = ENOENT;
+    return nullptr;
+  }
+
   if (index >= list->length) {
-    errno = EINVAL;
+    errno = ERANGE;
     return nullptr;
   }
 
@@ -97,7 +107,7 @@ static ListNode* list_node_get_previous(const List* list, uint32_t index) {
   }
 
   if (node == nullptr || count != index) {
-    errno = EINVAL;
+    errno = ERANGE;
     return nullptr;
   }
 
@@ -129,13 +139,13 @@ static bool list_node_remove(ListNode** node, void** data,
 static int list_find_value(const List* list, void* value,
                            ComparisonCallback compare_values, void* context,
                            ListNode** previous_node) {
-  if (list_is_empty(list)) {
+  if (list == nullptr || compare_values == nullptr) {
     errno = EINVAL;
     return -1;
   }
 
-  if (compare_values == nullptr) {
-    errno = EINVAL;
+  if (list->head == nullptr) {
+    errno = ENOENT;
     return -1;
   }
 
@@ -151,7 +161,7 @@ static int list_find_value(const List* list, void* value,
 
   // Not found
   if (node == nullptr) {
-    errno = EINVAL;
+    errno = ENOENT;
     return -1;
   }
 
@@ -281,8 +291,13 @@ bool list_append(List* list, void* data) {
 
 /// Reads the value at a position without removing it.
 bool list_get(const List* list, int position, void** got_data) {
-  if (list_is_empty(list) || got_data == nullptr) {
+  if (list == nullptr || got_data == nullptr) {
     errno = EINVAL;
+    return false;
+  }
+
+  if (list->head == nullptr) {
+    errno = ENOENT;
     return false;
   }
 
@@ -293,7 +308,6 @@ bool list_get(const List* list, int position, void** got_data) {
 
   ListNode* node = list_node_get(list, index);
   if (node == nullptr) {
-    errno = EINVAL;
     return false;
   }
 
@@ -303,8 +317,13 @@ bool list_get(const List* list, int position, void** got_data) {
 
 /// Removes and returns the value at the head of the list.
 bool list_pop(List* list, void** popped_data) {
-  if (list_is_empty(list)) {
+  if (list == nullptr) {
     errno = EINVAL;
+    return false;
+  }
+
+  if (list->head == nullptr) {
+    errno = ENOENT;
     return false;
   }
 
@@ -319,8 +338,13 @@ bool list_pop(List* list, void** popped_data) {
 
 /// Removes and returns the value at the given index.
 bool list_remove_at(List* list, int index, void** removed_data) {
-  if (list_is_empty(list)) {
+  if (list == nullptr) {
     errno = EINVAL;
+    return false;
+  }
+
+  if (list->head == nullptr) {
+    errno = ENOENT;
     return false;
   }
 
@@ -343,7 +367,7 @@ bool list_remove_at(List* list, int index, void** removed_data) {
   ListNode* prev_node = list_node_get_previous(list, i);
   // Node was not found or node is unreachable
   if (prev_node == nullptr || prev_node->next == nullptr) {
-    errno = EINVAL;
+    errno = ERANGE;
     return false;
   }
 
@@ -361,8 +385,13 @@ bool list_remove_at(List* list, int index, void** removed_data) {
 bool list_remove_value(List* list, void* target_value,
                        ComparisonCallback compare_values, void* context,
                        void** removed_data) {
-  if (list_is_empty(list)) {
+  if (list == nullptr || compare_values == nullptr) {
     errno = EINVAL;
+    return false;
+  }
+
+  if (list->head == nullptr) {
+    errno = ENOENT;
     return false;
   }
 
@@ -380,7 +409,7 @@ bool list_remove_value(List* list, void* target_value,
   ListNode* node = previous_node->next;
 
   if (node == nullptr) {
-    errno = EINVAL;
+    errno = ENOENT;
     return false;
   }
 
@@ -395,8 +424,13 @@ bool list_remove_value(List* list, void* target_value,
 
 /// Swaps the data of the elements at two positions, leaving the nodes in place.
 bool list_swap(List* list, int occurrence_index, int destination_index) {
-  if (list_is_empty(list)) {
+  if (list == nullptr) {
     errno = EINVAL;
+    return false;
+  }
+
+  if (list->head == nullptr) {
+    errno = ENOENT;
     return false;
   }
 
@@ -475,6 +509,176 @@ void list_foreach(const List* list, IteratorCallback iterator, void* context) {
     iterator(node->data, index, context);
     index++;
   }
+}
+
+/// Folds each element into the caller-owned accumulator.
+void list_reduce(const List* list, ReduceCallback reduce, void* accumulator) {
+  if (list == nullptr || reduce == nullptr || accumulator == nullptr) {
+    errno = EINVAL;
+    return;
+  }
+
+  uint32_t index = 0;
+  for (ListNode* node = list->head; node != nullptr; node = node->next) {
+    reduce(accumulator, node->data, index);
+    index++;
+  }
+}
+
+/// New list sharing the data pointers of the kept elements.
+List* list_filter(const List* list, FilterCallback filter, void* context) {
+  if (list == nullptr || filter == nullptr) {
+    errno = EINVAL;
+    return nullptr;
+  }
+
+  List* filtered_list = list_create();
+  if (filtered_list == nullptr) {
+    return nullptr;
+  }
+
+  uint32_t index = 0;
+  for (ListNode* node = list->head; node != nullptr; node = node->next) {
+    if (filter(node->data, index, context)) {
+      if (!list_append(filtered_list, node->data)) {
+        list_delete(&filtered_list);
+        return nullptr;
+      }
+    }
+    index++;
+  }
+
+  return filtered_list;
+}
+
+/// New list with the values returned by map.
+List* list_map(const List* list, MapCallback map, void* context) {
+  if (list == nullptr || map == nullptr) {
+    errno = EINVAL;
+    return nullptr;
+  }
+
+  List* mapped_list = list_create();
+  if (mapped_list == nullptr) {
+    return nullptr;
+  }
+
+  uint32_t index = 0;
+  for (ListNode* node = list->head; node != nullptr; node = node->next) {
+    int saved_errno = errno;
+    errno = 0;
+    void* mapped_data = map(node->data, index, context);
+    if (mapped_data == nullptr) {
+      if (errno == 0) {
+        errno = EINVAL;
+      }
+      list_delete(&mapped_list);
+      return nullptr;
+    }
+    errno = saved_errno;
+
+    if (!list_append(mapped_list, mapped_data)) {
+      list_delete(&mapped_list);
+      return nullptr;
+    }
+    index++;
+  }
+
+  return mapped_list;
+}
+
+/// Shallow when copy == nullptr, deep otherwise.
+List* list_copy(const List* list, CopyDataCallback copy, void* context) {
+  if (list == nullptr) {
+    errno = EINVAL;
+    return nullptr;
+  }
+
+  List* copy_list = list_create();
+  if (copy_list == nullptr) {
+    return nullptr;
+  }
+
+  for (ListNode* node = list->head; node != nullptr; node = node->next) {
+    void* data = node->data;
+
+    if (copy != nullptr) {
+      int saved_errno = errno;
+      errno = 0;
+      data = copy(data, context);
+      if (data == nullptr) {
+        if (errno == 0) {
+          errno = EINVAL;
+        }
+        list_delete(&copy_list);
+        return nullptr;
+      }
+      errno = saved_errno;
+    }
+
+    if (!list_append(copy_list, data)) {
+      list_delete(&copy_list);
+      return nullptr;
+    }
+  }
+
+  return copy_list;
+}
+
+/// Builds a list from an array of pointers.
+List* list_from(uint32_t argc, const void** argv) {
+  if (argc > 0 && argv == nullptr) {
+    errno = EINVAL;
+    return nullptr;
+  }
+
+  List* new_list = list_create();
+  if (new_list == nullptr) {
+    return nullptr;
+  }
+
+  for (uint32_t i = 0; i < argc; i++) {
+    if (!list_append(new_list, (void*)argv[i])) {
+      list_delete(&new_list);
+      return nullptr;
+    }
+  }
+
+  return new_list;
+}
+
+/// Copies the list's data pointers into a newly allocated array.
+void** list_to_array(const List* list, uint32_t* array_length) {
+  if (list == nullptr || array_length == nullptr) {
+    errno = EINVAL;
+    return nullptr;
+  }
+
+  if (list->length == 0) {
+    *array_length = 0;
+    return nullptr;
+  }
+
+  size_t count = list->length;
+  if (count > SIZE_MAX / sizeof(void*)) {
+    errno = EOVERFLOW;
+    return nullptr;
+  }
+
+  void** array = malloc(count * sizeof(void*));
+  if (array == nullptr) {
+    errno = ENOMEM;
+    return nullptr;
+  }
+
+  uint32_t index = 0;
+  for (ListNode* node = list->head; node != nullptr; node = node->next) {
+    array[index] = node->data;
+    index++;
+  }
+
+  *array_length = index;
+  return array;
 }
 
 /// Registers the callback used to free element data.

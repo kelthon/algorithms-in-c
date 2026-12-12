@@ -38,7 +38,7 @@ Test(index_normalize, negative_index_out_of_bounds) {
 
   cr_assert(not(index_normalize(-7, 6, &index)));
   cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
-  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(int, errno, ERANGE));
 }
 
 Test(index_normalize, positive_index_valid) {
@@ -71,7 +71,7 @@ Test(index_normalize, positive_index_out_of_bounds) {
 
   cr_assert(not(index_normalize(6, 6, &index)));
   cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
-  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(int, errno, ERANGE));
 }
 
 Test(index_normalize, max_zero) {
@@ -79,7 +79,7 @@ Test(index_normalize, max_zero) {
 
   cr_assert(not(index_normalize(0, 0, &index)));
   cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
-  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(int, errno, ERANGE));
 }
 
 Test(index_normalize, negative_max_zero) {
@@ -87,7 +87,7 @@ Test(index_normalize, negative_max_zero) {
 
   cr_assert(not(index_normalize(-1, 0, &index)));
   cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
-  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(int, errno, ERANGE));
 }
 
 Test(index_normalize, null_output) {
@@ -102,5 +102,5 @@ Test(index_normalize, int32_min_out_of_bounds) {
 
   cr_assert(not(index_normalize(INT32_MIN, 6, &index)));
   cr_expect(eq(u32, index, 99), "output must be left untouched on failure");
-  cr_expect(eq(int, errno, EINVAL));
+  cr_expect(eq(int, errno, ERANGE));
 }
