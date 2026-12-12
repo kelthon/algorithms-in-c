@@ -17,26 +17,11 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # Configures global compiler warnings and strictness
 add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -fanalyzer)
 
-# Compiles all source files into the aic library
-file(GLOB AIC_SOURCES CONFIGURE_DEPENDS
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
-)
+# Adds source directory
+add_subdirectory(src)
 
-# Excludes main.c, which belongs to the demo executable, not the library
-list(REMOVE_ITEM AIC_SOURCES
-  "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c"
-)
-
-add_library(core_objects OBJECT ${AIC_SOURCES})
-
-target_include_directories(core_objects PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
-
-add_library(aic STATIC)
-target_link_libraries(aic PUBLIC core_objects)
-
-# Adds demo target
-add_executable(demo "${CMAKE_CURRENT_SOURCE_DIR}/src/main.c")
-target_link_libraries(demo PUBLIC aic)
+# Adds examples directory
+add_subdirectory(examples)
 
 # Copies compile_commands.json to source root for LSP support
 add_custom_target(copy_compile_commands ALL
