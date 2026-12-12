@@ -162,7 +162,8 @@ ever disagree, the `just` recipe is the one to fix.
 | `just gdb-test [-f <filter>] <suite>` | Builds `debug`, then `gdb -x .gdbinit --args ./build/debug/tests/<suite> -j1 [--filter='<filter>']` |
 | `just valgrind [binary] [args...]` | Builds `debug`, then `valgrind --leak-check=full --show-leak-kinds=all --track-origins=yes ./build/debug/bin/<binary> [args...]` |
 | `just valgrind-test [-f <filter>] <suite>` | Builds `debug`, then `valgrind ... --trace-children=yes ./build/debug/tests/<suite> -j1 [--filter='<filter>']` |
-| `just fmt [-c\|--check]` | `clang-format -i` (or `--dry-run --Werror`) on `src/`, `include/`, `tests/` |
+| `just fmt [-c\|--check]` | `clang-format -i` (or `--dry-run --Werror`) recursively on `src/`, `include/`, `tests/`, `examples/` |
+| `just new <template> <name>` | Submodule (`.just/new.just`) that scaffolds `header`, `source`, `test`, `lib`, or `mod` without overwriting existing files |
 
 - Options (`-m`/`--mode`, `-f`/`--filter`, `-c`/`--check`) come **before**
   positional arguments (e.g. `just test -m release test_utils`). Modes are
@@ -171,6 +172,13 @@ ever disagree, the `just` recipe is the one to fix.
   run a single `Test()` case, use `just test-run -f '<filter>' <suite>` or
   call the executable directly with `--filter` (see
   [Criterion Testing Guide](criterion-guide.md)).
+- **`just new`** is implemented as a `just` submodule in `.just/new.just`
+  (run `just new` with no arguments to list all templates). `header`,
+  `source`, and `test` create individual files; `lib` creates
+  `include/<name>.h`, `src/<name>.c`, and `tests/test_<name>.c`; `mod`
+  creates a standalone module under `src/<name>/` (with its own
+  `CMakeLists.txt`) plus `tests/test_<name>.c`. Existing files are never
+  overwritten.
 - **Exception: `cc` / `ccx`** compile and run a single `src/` file
   directly with `gcc` (`-std=c23 -Wall -Wextra -Iinclude`, plus `-m/--mode`
   and extra flags), outside CMake. They are scratch helpers for quick

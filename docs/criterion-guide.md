@@ -38,9 +38,9 @@ Nothing has to be registered by hand. The flow is:
 
 Consequences:
 
-- To add a new test file, just create `tests/test_<module>.c`. Re-run the
-  build so CMake picks up the new file (the glob is evaluated at configure
-  time).
+- To add a new test file, create `tests/test_<module>.c` (or run
+  `just new test <module>`). Re-run the build so CMake picks up the new
+  file (the glob is evaluated at configure time).
 - Do **not** write a `main()` — Criterion provides it.
 - One CTest entry = one test *file*, not one `Test()`. CTest only reports
   "test_utils passed/failed"; Criterion's own output (shown on failure via
