@@ -1,18 +1,27 @@
+# Project command runner for algorithms-in-c (requires just >= 1.55).
+# Run `just` or `just help` to see all available recipes and examples.
+
 presets := "debug|release|asan"
 
+[private]
 default: help
 
-# Show commands and common usage examples
-[group('help')]
+# Show all commands and common usage examples
 help:
     @just --list --unsorted
+    @echo ""
+    @echo "Presets (-m/--mode): debug (default), release, asan"
+    @echo "Scaffolding: run \`just new\` to list available templates"
     @echo ""
     @echo "Examples:"
     @echo "  just build -m release"
     @echo "  just test -m asan test_utils"
+    @echo "  just test-run -f 'index_normalize/*' test_utils"
     @echo "  just gdb-test -f 'index_normalize/negative_index_valid' test_utils"
     @echo "  just valgrind demo"
     @echo "  just fmt --check"
+    @echo "  just new lib stack"
+    @echo "  just new mod graph"
 
 # Configure and build using a CMake workflow preset
 [group('build')]
@@ -75,7 +84,7 @@ valgrind-test suite filter="": (build "debug")
 [group('tools')]
 [arg("check", long, short, value="--dry-run --Werror")]
 fmt check="-i":
-    clang-format {{ check }} src/*.c include/*.h tests/*.c
+    find src include tests examples -type f \( -name '*.c' -o -name '*.h' \) -exec clang-format {{ check }} {} +
 
 # Quick single-file compile (outside CMake)
 [group('tools')]
@@ -91,3 +100,8 @@ cc file mode="debug" *flags:
 [arg("mode", long, short, pattern=presets)]
 ccx file mode="debug" *args: (cc file mode)
     ./bin/{{ file_stem(file) }}.out {{ args }}
+
+# Scaffold headers, sources, tests, libs, and modules (run `just new` to list)
+[group('tools')]
+mod new '.just/new.just'
+
