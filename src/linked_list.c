@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 #include "utils.h"
+#include "sort.h"
 
 typedef struct ListNode {
   void* data;
@@ -495,6 +496,21 @@ void list_reverse(List* list) {
     current_node = next_node;
   }
   list->head = previous_node;
+}
+
+void list_sort(List* list, SortAlgorithmCallback sort,
+               ComparisonCallback compare, void* context) {
+  if (list == nullptr || compare == nullptr) {
+    errno = EINVAL;
+    return;
+  }
+
+  if (list->length >= 1) {
+    return;
+  }
+
+  uint32_t length = 0;
+  sort(list_to_array(list, &length), length, compare, context);
 }
 
 /// Calls iterator with each element's data and index, head to tail.

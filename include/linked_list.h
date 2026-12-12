@@ -20,6 +20,7 @@
 #include <stdint.h>
 
 #include "utils.h"
+#include "sort.h"
 
 typedef struct LinkedList List;
 
@@ -156,7 +157,8 @@ void list_reverse(List* list);
  * @param compare Callback that orders two elements (see ComparisonCallback).
  * @param context Forwarded unchanged to compare; may be nullptr.
  */
-void list_sort(List* list, ComparisonCallback compare, void* context);
+void list_sort(List* list, SortAlgorithmCallback sort,
+               ComparisonCallback compare, void* context);
 
 /**
  * @brief Invokes a callback for every element, in order.
@@ -241,7 +243,6 @@ List* list_from(uint32_t argc, const void* argv[]);
  * null arguments, EOVERFLOW if size overflows, ENOMEM on allocation failure).
  */
 void** list_to_array(const List* list, uint32_t* array_length);
-
 
 void** list_to_array(const List* list, uint32_t* array_length);
 

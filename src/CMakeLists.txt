@@ -4,6 +4,7 @@ target_sources(aic
   PRIVATE
     utils.c
     linked_list.c
+    sort.c
     # aic:sources
   PUBLIC
     FILE_SET HEADERS
@@ -11,6 +12,7 @@ target_sources(aic
     FILES
       ${PROJECT_SOURCE_DIR}/include/utils.h
       ${PROJECT_SOURCE_DIR}/include/linked_list.h
+      ${PROJECT_SOURCE_DIR}/include/sort.h
       # aic:headers
 )
 
