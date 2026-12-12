@@ -1,5 +1,5 @@
 # Finds all test files on tests directory
-file(GLOB TEST_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/test_*.c")
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test_*.c")
 
 foreach(test_src ${TEST_SOURCES})
   # Gets tests names without file extension
@@ -7,8 +7,7 @@ foreach(test_src ${TEST_SOURCES})
 
   # Creates new test executable with Criterion
   add_executable(${test_name} ${test_src})
-  target_link_libraries(${test_name} PRIVATE aic Criterion::Criterion)
-  target_include_directories(${test_name} PRIVATE ${PROJECT_SOURCE_DIR}/include)
+  target_link_libraries(${test_name} PRIVATE PkgConfig::Criterion aic)
 
   # Puts test executables into build/tests/
   set_target_properties(${test_name} PROPERTIES
@@ -16,5 +15,5 @@ foreach(test_src ${TEST_SOURCES})
   )
 
   # Adds test to CTest
-  add_test(NAME ${test_name} COMMAND ${CMAKE_BINARY_DIR}/tests/${test_name})
+  add_test(NAME ${test_name} COMMAND ${test_name})
 endforeach()

@@ -1,0 +1,88 @@
+{
+  // GDB via the cpptools adapter ("cppdbg"). Also loaded by nvim-dap.
+  // Test configs source .gdbinit, which makes GDB follow Criterion's
+  // per-test child process. Only one test is followed, so they ask for a
+  // filter (suite/test).
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug demo",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/bin/demo",
+      "args": [],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "preLaunchTask": "build: debug",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "Debug current test file",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/debug/tests/${fileBasenameNoExtension}",
+      "args": ["-j1", "--filter=${input:testFilter}"],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "preLaunchTask": "build: debug",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Follow Criterion's test process",
+          "text": "source ${workspaceFolder}/.gdbinit",
+          "ignoreFailures": false
+        }
+      ]
+    },
+    {
+      "name": "Debug current test file (asan)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/asan/tests/${fileBasenameNoExtension}",
+      "args": ["-j1", "--filter=${input:testFilter}"],
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "MIMode": "gdb",
+      "preLaunchTask": "build: asan",
+      "environment": [
+        { "name": "ASAN_OPTIONS", "value": "abort_on_error=1" },
+        { "name": "UBSAN_OPTIONS", "value": "halt_on_error=1:print_stacktrace=1" }
+      ],
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Follow Criterion's test process",
+          "text": "source ${workspaceFolder}/.gdbinit",
+          "ignoreFailures": false
+        }
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "testFilter",
+      "type": "promptString",
+      "description": "Criterion test to debug (suite/test). Only the first match is followed.",
+      "default": "*/*"
+    }
+  ]
+}

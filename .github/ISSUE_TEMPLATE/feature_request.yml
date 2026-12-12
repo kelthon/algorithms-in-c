@@ -1,0 +1,55 @@
+name: Feature Request
+description: Suggest a new function, data structure or improvement to the library.
+title: "[Feature] <short description>"
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Data structure
+        - Algorithm
+        - Utilities
+        - Build / tooling
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: Affected code
+      description: Existing function, header or source file, or the new one you propose.
+      placeholder: new include/binary_search.h, or list_sort (src/linked_list.c)
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or hard to do today, and why is it needed?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the change. For API changes, sketch the declaration.
+      placeholder: |
+        void list_sort(List* list, ComparisonCallback compare, void* context);
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other approaches and why the proposal is preferred.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Links, references or anything else that helps.

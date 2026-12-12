@@ -1,0 +1,107 @@
+name: Bug Report
+description: Report incorrect behavior, a crash or a memory error in the library.
+title: "[Bug] <short description>"
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please search the existing issues first
+        to avoid duplicates.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Data structure
+        - Algorithm
+        - Utilities
+        - Build / tooling
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: location
+    attributes:
+      label: Affected code
+      description: Function, header or source file where the bug shows up.
+      placeholder: list_insert (src/linked_list.c)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: A clear and concise description of the bug.
+      placeholder: list_insert returns false when inserting at the end of the list.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code that triggers the bug.
+      render: c
+      placeholder: |
+        List* list = list_create();
+        int value = 1;
+        bool ok = list_insert(list, 0, &value);  // returns false
+        list_delete(&list);
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead (return value, errno, crash, wrong output).
+    validations:
+      required: true
+
+  - type: textarea
+    id: tool-output
+    attributes:
+      label: Sanitizer / Valgrind output
+      description: |
+        Optional. Output of `just test-asan` or Valgrind when the bug is a
+        memory error or undefined behavior (see docs/memory-debugging.md).
+      render: text
+
+  - type: dropdown
+    id: preset
+    attributes:
+      label: Build preset
+      options:
+        - debug
+        - release
+        - asan
+        - other / manual build
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Compiler and version, OS, and the commit or branch you tested.
+      placeholder: gcc 13.3, Ubuntu 24.04, dev @ e8ba21a
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Root cause, related tests, links or anything else that helps.

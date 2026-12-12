@@ -1,0 +1,12 @@
+CompileFlags:
+  Add:
+    - -Wall
+    - -Wextra
+    - -Wpedantic
+    - -Wconversion
+    - -std=c23
+    - -Iinclude
+
+  Remove: [-fanalyzer, -fanalyser]
+
+  Compiler: gcc
