@@ -245,8 +245,7 @@ Test(qsort_adapter, supports_nested_reentrant_calls) {
   void* argv[] = {&slices[0], &slices[1], &slices[2]};
   uint32_t outer_calls = 0;
 
-  void* result =
-      qsort_adapter(argv, 3, compare_slices_reentrant, &outer_calls);
+  void* result = qsort_adapter(argv, 3, compare_slices_reentrant, &outer_calls);
 
   cr_assert(eq(ptr, result, argv));
   cr_expect(gt(u32, outer_calls, 0));
