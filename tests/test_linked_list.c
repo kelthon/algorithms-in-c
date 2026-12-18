@@ -121,7 +121,7 @@ Test(linked_list, insert_at_index) {
 
 Test(linked_list, list_from) {
   int values[] = {5, 10, 15, 20};
-  const void* argv[] = {&values[0], &values[1], &values[2], &values[3]};
+  void* const argv[] = {&values[0], &values[1], &values[2], &values[3]};
 
   List* list = list_from(4, argv);
   cr_assert(ne(ptr, list, nullptr));
@@ -1627,7 +1627,7 @@ TestSuite(list_from);
 
 Test(list_from, preserves_order_and_pointers) {
   int values[] = {11, 22, 33, 44};
-  const void* argv[] = {&values[0], &values[1], &values[2], &values[3]};
+  void* const argv[] = {&values[0], &values[1], &values[2], &values[3]};
 
   List* list = list_from(4, argv);
   cr_assert(ne(ptr, list, nullptr));
@@ -1660,7 +1660,7 @@ Test(list_from, null_argv_with_nonzero_argc_returns_null) {
 
 Test(list_from, null_element_in_argv_fails_cleanly) {
   int values[] = {1, 2};
-  const void* argv[] = {&values[0], nullptr, &values[1]};
+  void* const argv[] = {&values[0], nullptr, &values[1]};
 
   errno = 0;
   cr_expect(eq(ptr, list_from(3, argv), nullptr));
@@ -1714,6 +1714,168 @@ Test(list_to_array, null_arguments) {
   errno = 0;
   cr_expect(eq(ptr, list_to_array(list, nullptr), nullptr));
   cr_expect(eq(int, errno, EINVAL));
+
+  list_delete(&list);
+}
+
+/// Compares two ints with optional descending flag passed via context.
+static int compare_ints_with_order(const void* left, const void* right,
+                                   void* context) {
+  int a = *(const int*)left;
+  int b = *(const int*)right;
+  int diff = (a > b) - (a < b);
+  bool descending = context != nullptr && *(const bool*)context;
+  return descending ? -diff : diff;
+}
+
+/// Counts how many times a custom sort algorithm callback is invoked.
+static void counting_sort_stub(void* argv[], uint32_t argc,
+                               ComparisonCallback compare, void* context) {
+  (void)argv;
+  (void)argc;
+  (void)compare;
+  if (context != nullptr) {
+    uint32_t* calls = (uint32_t*)context;
+    (*calls)++;
+  }
+}
+
+TestSuite(list_sort);
+
+Test(list_sort, sorts_unsorted_integers_ascending) {
+  int values[] = {42, -7, 0, 15, -3, 99, 8};
+  const int expected[] = {-7, -3, 0, 8, 15, 42, 99};
+  List* list = list_from_values(values, 7);
+
+  list_sort(list, qsort_adapter, compare_ints, nullptr);
+
+  cr_assert(eq(u32, list_length(list), 7));
+  for (int i = 0; i < 7; i++) {
+    cr_expect(eq(int, list_get_int(list, i), expected[i]));
+  }
+
+  list_delete(&list);
+}
+
+Test(list_sort, sorts_with_context_descending) {
+  int values[] = {4, 1, 9, -2, 7};
+  const int expected[] = {9, 7, 4, 1, -2};
+  bool descending = true;
+  List* list = list_from_values(values, 5);
+
+  list_sort(list, qsort_adapter, compare_ints_with_order, &descending);
+
+  cr_assert(eq(u32, list_length(list), 5));
+  for (int i = 0; i < 5; i++) {
+    cr_expect(eq(int, list_get_int(list, i), expected[i]));
+  }
+
+  list_delete(&list);
+}
+
+Test(list_sort, preserves_already_sorted_list) {
+  int values[] = {-10, 0, 5, 12, 30};
+  List* list = list_from_values(values, 5);
+
+  list_sort(list, qsort_adapter, compare_ints, nullptr);
+
+  for (int i = 0; i < 5; i++) {
+    cr_expect(eq(int, list_get_int(list, i), values[i]));
+  }
+
+  list_delete(&list);
+}
+
+Test(list_sort, handles_duplicate_values) {
+  int values[] = {3, 1, 2, 1, 3, 2};
+  const int expected[] = {1, 1, 2, 2, 3, 3};
+  List* list = list_from_values(values, 6);
+
+  list_sort(list, qsort_adapter, compare_ints, nullptr);
+
+  cr_assert(eq(u32, list_length(list), 6));
+  for (int i = 0; i < 6; i++) {
+    cr_expect(eq(int, list_get_int(list, i), expected[i]));
+  }
+
+  list_delete(&list);
+}
+
+Test(list_sort, single_element_and_empty_list_are_noops) {
+  uint32_t calls = 0;
+
+  List* empty = list_create();
+  errno = 0;
+  list_sort(empty, counting_sort_stub, compare_ints, &calls);
+  cr_expect(eq(int, errno, 0));
+  cr_expect(eq(u32, calls, 0));
+  cr_expect(list_is_empty(empty));
+  list_delete(&empty);
+
+  int value = 42;
+  List* single = list_create();
+  cr_assert(list_push(single, &value));
+  errno = 0;
+  list_sort(single, counting_sort_stub, compare_ints, &calls);
+  cr_expect(eq(int, errno, 0));
+  cr_expect(eq(u32, calls, 0));
+  cr_expect(eq(int, list_get_int(single, 0), 42));
+  list_delete(&single);
+}
+
+Test(list_sort, stale_errno_does_not_break_sort) {
+  int values[] = {30, 10, 20};
+  const int expected[] = {10, 20, 30};
+  List* list = list_from_values(values, 3);
+
+  errno = EINVAL;
+  list_sort(list, qsort_adapter, compare_ints, nullptr);
+
+  for (int i = 0; i < 3; i++) {
+    cr_expect(eq(int, list_get_int(list, i), expected[i]));
+  }
+
+  list_delete(&list);
+}
+
+Test(list_sort, null_arguments_set_einval) {
+  int values[] = {3, 1, 2};
+  List* list = list_from_values(values, 3);
+
+  errno = 0;
+  list_sort(nullptr, qsort_adapter, compare_ints, nullptr);
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  list_sort(list, nullptr, compare_ints, nullptr);
+  cr_expect(eq(int, errno, EINVAL));
+
+  errno = 0;
+  list_sort(list, qsort_adapter, nullptr, nullptr);
+  cr_expect(eq(int, errno, EINVAL));
+
+  // List remains unchanged after invalid calls.
+  cr_expect(eq(int, list_get_int(list, 0), 3));
+  cr_expect(eq(int, list_get_int(list, 1), 1));
+  cr_expect(eq(int, list_get_int(list, 2), 2));
+
+  list_delete(&list);
+}
+
+Test(list_sort, list_usable_after_sort) {
+  int values[] = {30, 10, 20};
+  int extra = 40;
+  List* list = list_from_values(values, 3);
+
+  list_sort(list, qsort_adapter, compare_ints, nullptr);
+
+  cr_assert(list_append(list, &extra));
+  cr_expect(eq(u32, list_length(list), 4));
+  cr_expect(eq(int, list_get_int(list, -1), 40));
+
+  int* popped = nullptr;
+  cr_assert(list_pop(list, (void**)&popped));
+  cr_expect(eq(int, *popped, 10));
 
   list_delete(&list);
 }

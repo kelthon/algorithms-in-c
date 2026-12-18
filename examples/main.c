@@ -25,7 +25,7 @@ void print_integer(void* data, uint32_t index, void* context) {
 
 int main() {
   int32_t values[5] = {1, 2, 3, 4, 5};
-  const void* items[5] = {&values[0], &values[1], &values[2], &values[3],
+  void* const items[5] = {&values[0], &values[1], &values[2], &values[3],
                           &values[4]};
 
   List* number_list = list_from(5, items);

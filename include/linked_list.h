@@ -228,7 +228,7 @@ List* list_copy(const List* list, CopyDataCallback copy, void* context);
  * @returns The new list, or nullptr on invalid argument (EINVAL) or
  * allocation failure (ENOMEM).
  */
-List* list_from(uint32_t argc, const void* argv[]);
+List* list_from(uint32_t argc, void* const argv[]);
 
 /**
  * @brief Copies the list's element pointers into a newly allocated array.
@@ -242,8 +242,6 @@ List* list_from(uint32_t argc, const void* argv[]);
  * is empty (*array_length set to 0, errno unchanged) or on error (EINVAL for
  * null arguments, EOVERFLOW if size overflows, ENOMEM on allocation failure).
  */
-void** list_to_array(const List* list, uint32_t* array_length);
-
 void** list_to_array(const List* list, uint32_t* array_length);
 
 /**
