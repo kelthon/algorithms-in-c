@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <stdlib.h>
+#include <errno.h>
 
 typedef struct {
   ComparisonCallback compare;
@@ -16,10 +17,15 @@ static int comparison_adapter(const void* left, const void* right) {
   return g_qsort_state.compare(left_value, right_value, g_qsort_state.context);
 }
 
-void* qsort_adapter(void* argv[], uint32_t argc, ComparisonCallback compare,
-                    void* context) {
-  if (argv == nullptr || compare == nullptr || argc <= 1) {
-    return argv;
+void qsort_adapter(void* argv[], uint32_t argc, ComparisonCallback compare,
+                   void* context) {
+  if (argv == nullptr || compare == nullptr) {
+    errno = EINVAL;
+    return;
+  }
+
+  if (argc <= 1) {
+    return;
   }
 
   const QSortAdapterState previous = g_qsort_state;
@@ -28,5 +34,5 @@ void* qsort_adapter(void* argv[], uint32_t argc, ComparisonCallback compare,
   qsort(argv, argc, sizeof(void*), comparison_adapter);
 
   g_qsort_state = previous;
-  return argv;
+  return;
 }

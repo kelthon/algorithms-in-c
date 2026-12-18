@@ -4,6 +4,7 @@
 
 #include <criterion/criterion.h>
 #include <criterion/new/assert.h>
+#include <errno.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -86,9 +87,8 @@ Test(qsort_adapter, sorts_unsorted_integers_ascending) {
   const int expected[] = {-7, -3, 0, 8, 15, 42, 99};
   const uint32_t argc = sizeof(argv) / sizeof(argv[0]);
 
-  void* result = qsort_adapter(argv, argc, compare_ints, nullptr);
+  qsort_adapter(argv, argc, compare_ints, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
   for (uint32_t i = 0; i < argc; i++) {
     cr_expect(eq(int, *(const int*)argv[i], expected[i]));
   }
@@ -100,9 +100,8 @@ Test(qsort_adapter, preserves_already_sorted_array) {
   const int expected[] = {-10, 0, 5, 12, 30};
   const uint32_t argc = sizeof(argv) / sizeof(argv[0]);
 
-  void* result = qsort_adapter(argv, argc, compare_ints, nullptr);
+  qsort_adapter(argv, argc, compare_ints, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
   for (uint32_t i = 0; i < argc; i++) {
     cr_expect(eq(int, *(const int*)argv[i], expected[i]));
   }
@@ -114,9 +113,8 @@ Test(qsort_adapter, sorts_reverse_ordered_array) {
   const int expected[] = {10, 20, 30, 40, 50};
   const uint32_t argc = sizeof(argv) / sizeof(argv[0]);
 
-  void* result = qsort_adapter(argv, argc, compare_ints, nullptr);
+  qsort_adapter(argv, argc, compare_ints, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
   for (uint32_t i = 0; i < argc; i++) {
     cr_expect(eq(int, *(const int*)argv[i], expected[i]));
   }
@@ -129,9 +127,8 @@ Test(qsort_adapter, handles_duplicate_values) {
   const int expected[] = {1, 1, 2, 2, 3, 3};
   const uint32_t argc = sizeof(argv) / sizeof(argv[0]);
 
-  void* result = qsort_adapter(argv, argc, compare_ints, nullptr);
+  qsort_adapter(argv, argc, compare_ints, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
   for (uint32_t i = 0; i < argc; i++) {
     cr_expect(eq(int, *(const int*)argv[i], expected[i]));
   }
@@ -142,9 +139,8 @@ Test(qsort_adapter, handles_all_equal_elements) {
   void* argv[] = {&values[0], &values[1], &values[2], &values[3]};
   const uint32_t argc = sizeof(argv) / sizeof(argv[0]);
 
-  void* result = qsort_adapter(argv, argc, compare_ints, nullptr);
+  qsort_adapter(argv, argc, compare_ints, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
   for (uint32_t i = 0; i < argc; i++) {
     cr_expect(eq(int, *(const int*)argv[i], 7));
   }
@@ -157,9 +153,8 @@ Test(qsort_adapter, forwards_context_for_descending_sort) {
   const uint32_t argc = sizeof(argv) / sizeof(argv[0]);
   IntCompareContext ctx = {.descending = true, .comparisons = 0};
 
-  void* result = qsort_adapter(argv, argc, compare_ints, &ctx);
+  qsort_adapter(argv, argc, compare_ints, &ctx);
 
-  cr_assert(eq(ptr, result, argv));
   cr_expect(gt(u32, ctx.comparisons, 0));
   for (uint32_t i = 0; i < argc; i++) {
     cr_expect(eq(int, *(const int*)argv[i], expected[i]));
@@ -175,9 +170,8 @@ Test(qsort_adapter, sorts_strings) {
   char* expected[] = {s1, s3, s2, s0};
   const uint32_t argc = sizeof(argv) / sizeof(argv[0]);
 
-  void* result = qsort_adapter(argv, argc, compare_strings, nullptr);
+  qsort_adapter(argv, argc, compare_strings, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
   for (uint32_t i = 0; i < argc; i++) {
     cr_expect(eq(str, (char*)argv[i], expected[i]));
   }
@@ -188,9 +182,10 @@ Test(qsort_adapter, single_element_is_noop) {
   void* argv[] = {&value};
   uint32_t calls = 0;
 
-  void* result = qsort_adapter(argv, 1, compare_counting_only, &calls);
+  errno = 0;
+  qsort_adapter(argv, 1, compare_counting_only, &calls);
 
-  cr_assert(eq(ptr, result, argv));
+  cr_expect(eq(int, errno, 0));
   cr_expect(eq(ptr, argv[0], &value));
   cr_expect(eq(u32, calls, 0));
 }
@@ -200,19 +195,21 @@ Test(qsort_adapter, zero_elements_is_noop) {
   void* argv[] = {&value};
   uint32_t calls = 0;
 
-  void* result = qsort_adapter(argv, 0, compare_counting_only, &calls);
+  errno = 0;
+  qsort_adapter(argv, 0, compare_counting_only, &calls);
 
-  cr_assert(eq(ptr, result, argv));
+  cr_expect(eq(int, errno, 0));
   cr_expect(eq(ptr, argv[0], &value));
   cr_expect(eq(u32, calls, 0));
 }
 
-Test(qsort_adapter, null_argv_returns_null) {
+Test(qsort_adapter, null_argv_sets_einval) {
   uint32_t calls = 0;
 
-  void* result = qsort_adapter(nullptr, 5, compare_counting_only, &calls);
+  errno = 0;
+  qsort_adapter(nullptr, 5, compare_counting_only, &calls);
 
-  cr_expect(eq(ptr, result, nullptr));
+  cr_expect(eq(int, errno, EINVAL));
   cr_expect(eq(u32, calls, 0));
 }
 
@@ -220,9 +217,10 @@ Test(qsort_adapter, null_compare_leaves_array_untouched) {
   int values[] = {30, 10, 20};
   void* argv[] = {&values[0], &values[1], &values[2]};
 
-  void* result = qsort_adapter(argv, 3, nullptr, nullptr);
+  errno = 0;
+  qsort_adapter(argv, 3, nullptr, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
+  cr_expect(eq(int, errno, EINVAL));
   cr_expect(eq(int, *(const int*)argv[0], 30));
   cr_expect(eq(int, *(const int*)argv[1], 10));
   cr_expect(eq(int, *(const int*)argv[2], 20));
@@ -245,9 +243,8 @@ Test(qsort_adapter, supports_nested_reentrant_calls) {
   void* argv[] = {&slices[0], &slices[1], &slices[2]};
   uint32_t outer_calls = 0;
 
-  void* result = qsort_adapter(argv, 3, compare_slices_reentrant, &outer_calls);
+  qsort_adapter(argv, 3, compare_slices_reentrant, &outer_calls);
 
-  cr_assert(eq(ptr, result, argv));
   cr_expect(gt(u32, outer_calls, 0));
 
   // Outer order by minimum element: b (1), c (4), a (10).
@@ -270,13 +267,12 @@ Test(qsort_adapter, supports_nested_reentrant_calls) {
 }
 
 Test(qsort_adapter, matches_sort_algorithm_callback_signature) {
-  SortAlgorithmCallback* algorithm = qsort_adapter;
+  SortAlgorithmCallback algorithm = qsort_adapter;
   int values[] = {3, 1, 2};
   void* argv[] = {&values[0], &values[1], &values[2]};
 
-  void* result = algorithm(argv, 3, compare_ints, nullptr);
+  algorithm(argv, 3, compare_ints, nullptr);
 
-  cr_assert(eq(ptr, result, argv));
   cr_expect(eq(int, *(const int*)argv[0], 1));
   cr_expect(eq(int, *(const int*)argv[1], 2));
   cr_expect(eq(int, *(const int*)argv[2], 3));
