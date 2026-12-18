@@ -5,6 +5,7 @@
       "name": "debug",
       "displayName": "Debug Configuration",
       "description": "Local development and debugging",
+      "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
@@ -13,8 +14,8 @@
     {
       "name": "release",
       "displayName": "Realese Configuration",
-      "description": "Realese build using Unix Makefiles",
-      "generator": "Unix Makefiles",
+      "description": "Realese build using Ninja",
+      "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
